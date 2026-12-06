@@ -1,0 +1,15 @@
+// ---- writer side of the format-1 round trip ----
+sample_slots=100; sample_frames=100; sample_channels=1; sample_rate=48000; active_sample_base=0;
+j=0; loop(100, active_sample_base[j]=sin(j*0.1)*0.5; j+=1;);
+slider1=8; prev_count=8; reset_even();
+BOUND_BASE[1]=0.05;BOUND_BASE[2]=0.2;BOUND_BASE[3]=0.3;BOUND_BASE[4]=0.5;BOUND_BASE[5]=0.55;BOUND_BASE[6]=0.7;BOUND_BASE[7]=0.9;BOUND_BASE[8]=1;
+j=0; loop(8, GAIN_BASE[j]=0.5+j*0.1; PAN_BASE[j]=-0.7+j*0.2; PITCH_BASE[j]=j-4; REVERSE_BASE[j]=j%2; MODE_BASE[j]=(j+1)%2; STUT_RATE_BASE[j]=j%3; FADE_IN_BASE[j]=1+j; FADE_OUT_BASE[j]=2+j; j+=1;);
+SKIP_BASE[2]=1; SKIP_BASE[5]=1;
+// five Slice State Slots, each different
+st=0; loop(5, selected=st; j=0; loop(8, GAIN_BASE[j]=1+st*0.1; j+=1;); slice_state_capture(st); st+=1;);
+j=0; loop(8, GAIN_BASE[j]=0.5+j*0.1; j+=1;);
+// slot 3 gets damaged bounds: must be rejected on load
+(STATE_BASE+3*STATE_STRIDE+SNAP_BOUND+2)[0]=5;
+ui_theme=6; ui_snap=0; rec_mode=1; rec_threshold_db=-20;
+ui_hide_skipped=1;            // compact view must NOT be persisted
+selected=4; ui_edit_all=1;

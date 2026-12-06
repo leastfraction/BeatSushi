@@ -1,0 +1,41 @@
+// ---- limiter: smooth ramp, <= 0 dBFS, bounded clock ----
+srate=48000;
+limiter_lookahead=max(1,min(LIM_RING-2,floor(srate*0.0015+0.5)));
+limiter_release_coeff=1-exp(-1/max(1,srate*0.050));
+function run_case(clock0, nsamp) local(i,x,xd,g,maxstep,prev,maxout,sumout,spike_at,out_spike) (
+  reset_limiter();
+  limiter_clock=clock0;
+  b=0; loop(MAX_SLICES, LIM_HEAD_BASE[b]=clock0; LIM_TAIL_BASE[b]=clock0; b+=1; );
+  maxstep=0; prev=0; maxout=0; sumout=0; spike_at=600;
+  i=0;
+  loop(nsamp,
+    x=0.5; i==spike_at ? x=4;
+    process_limiter_bus(0,x,x);
+    limiter_clock+=1;
+    xd=(i-limiter_lookahead==spike_at) ? 4 : 0.5;     // the sample that was just played
+    i>limiter_lookahead+2 ? (g=limiter_out_l/xd; maxstep=max(maxstep,abs(g-prev)););
+    prev=i>limiter_lookahead ? limiter_out_l/xd : 1;
+    maxout=max(maxout,max(abs(limiter_out_l),abs(limiter_out_r)));
+    sumout+=limiter_out_l*(i+1);
+    i==spike_at+limiter_lookahead ? out_spike=limiter_out_l;
+    i+=1;
+  );
+  case_maxstep=maxstep; case_maxout=maxout; case_sum=sumout; case_spike=out_spike;
+);
+run_case(0,3000);
+base_step=case_maxstep; base_sum=case_sum;
+chk(1, case_maxout<=1);                                  // never above 0 dBFS
+chk(2, abs(case_spike-1)<0.000001);                          // the spike lands exactly on the ceiling
+chk(3, base_step < 0.75/limiter_lookahead*1.6);          // gain moves as a ramp (old code: one 0.75 step)
+chk(4, base_step > 0.001);                                // ...and limiting really happened
+run_case(1099511627776+37,3000);                         // clock far past 2^31 / 2^32, odd offset
+chk(5, abs(case_sum-base_sum)<0.000001);                     // identical audio at a huge clock value
+chk(6, case_maxout<=1 && abs(case_spike-1)<0.000001);
+// silence, no limiting: unity gain, output is the input delayed by the lookahead
+reset_limiter(); err=0; i=0; limiter_clock=0;
+loop(2000, x=0.25*sin(i*0.05); process_limiter_bus(1,x,x); limiter_clock+=1;
+  i>=limiter_lookahead ? err=max(err,abs(limiter_out_l-0.25*sin((i-limiter_lookahead)*0.05)));
+  i+=1;);
+chk(7, err<0.000000001);                                        // transparent below threshold
+// long run: the running sum must not drift (no reduced entries left -> exactly N)
+chk(8, LIM_SUM_BASE[1]==limiter_lookahead+1);

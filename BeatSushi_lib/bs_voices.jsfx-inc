@@ -1,0 +1,109 @@
+// BeatSushi helper functions. Import-only EEL2 source.
+@init
+function all_voices_off() local(j) (
+  j = 0;
+  loop(MAX_VOICES,
+    VOICE_ACTIVE_BASE[j]=0;
+    VOICE_PREVIEW_BASE[j]=0;
+    VOICE_STUTTER_BASE[j]=0;
+    VOICE_BEND_BASE[j]=0;
+    STUT_REMAIN_BASE[j]=0;
+    STUT_INTERVAL_BASE[j]=0;
+    VOICE_HELD_BASE[j]=0;
+    VOICE_RELEASE_BASE[j]=0;
+    j+=1;
+  );
+  j = 0;
+  loop(MAX_SLICES,
+    ACTIVE_BASE[j] = 0;
+    POS_BASE[j] = 0;
+    FLASH_BASE[j] = 0;
+    j += 1;
+  );
+);
+
+function start_slice(j,vol,note,channel) local(v,k,oldest,oldest_seq,firstf,lastf) (
+  v=-1;
+  j >= 0 && j < slider1 && sample_frames > 0 && !atomic_get(load_gui_pending) ? ( oldest=0; oldest_seq=1000000000000;
+    k=0;
+    loop(MAX_VOICES,
+      VOICE_ACTIVE_BASE[k]<0.5 && VOICE_HELD_BASE[k]<0.5 && v<0 ? v=k;
+      VOICE_SEQ_BASE[k]<oldest_seq ? (
+        oldest=k; oldest_seq=VOICE_SEQ_BASE[k];
+      );
+      k+=1;
+    );
+    v<0 ? v=oldest;
+    firstf=floor(BOUND_BASE[j]*sample_frames);
+    lastf=floor(BOUND_BASE[j+1]*sample_frames);
+    lastf>firstf ? (
+      voice_serial+=1;
+      VOICE_ACTIVE_BASE[v]=1;
+      VOICE_HELD_BASE[v]=channel>=0 && MODE_BASE[j]>=0.5 ? 1 : 0;
+      VOICE_RELEASE_BASE[v]=0;
+      VOICE_CHAN_BASE[v]=channel;
+      VOICE_NOTE_BASE[v]=note;
+      VOICE_SLICE_BASE[v]=j;
+      VOICE_FIRST_BASE[v]=firstf;
+      VOICE_LAST_BASE[v]=lastf;
+      VOICE_LEN_BASE[v]=lastf-firstf;
+      VOICE_POS_BASE[v]=0;
+      VOICE_BEND_BASE[v]=channel>=0 && channel<16 ? MIDI_BEND_BASE[channel] : 0;
+      VOICE_STUTTER_BASE[v]=0;
+      STUT_REMAIN_BASE[v]=0;
+      STUT_AGE_BASE[v]=0;
+      VOICE_STEP_BASE[v]=sample_rate/srate*(2^((PITCH_BASE[j]+VOICE_BEND_BASE[v])/12));
+      VOICE_VEL_BASE[v]=vol;
+      VOICE_REV_BASE[v]=REVERSE_BASE[j];
+      VOICE_PREVIEW_BASE[v]=0;
+      VOICE_SEQ_BASE[v]=voice_serial;
+      FLASH_BASE[j]=0.23*srate;
+    );
+  );
+  v;
+);
+
+// Release the OLDEST held voice matching both MIDI note and channel.
+// A voice that naturally finished before Note-Off still consumes its matching
+// Note-Off, preventing it from accidentally cutting off a newer retrigger.
+function release_held_note(note,channel) local(v,oldest,oldest_seq) (
+  oldest=-1; oldest_seq=1000000000000;
+  v=0;
+  loop(MAX_VOICES,
+    VOICE_HELD_BASE[v]>=0.5 && VOICE_NOTE_BASE[v]==note &&
+    VOICE_CHAN_BASE[v]==channel && VOICE_SEQ_BASE[v]<oldest_seq ? (
+      oldest=v; oldest_seq=VOICE_SEQ_BASE[v];
+    );
+    v+=1;
+  );
+  oldest>=0 ? (
+    VOICE_HELD_BASE[oldest]=0;
+    VOICE_STUTTER_BASE[oldest]=0; // prevent further retriggers; apply Gate release
+    VOICE_ACTIVE_BASE[oldest]>=0.5 ?
+      VOICE_RELEASE_BASE[oldest]=max(1,floor(srate*0.004+0.5));
+  );
+);
+
+
+// v4.2.1 MIDI panic handling, one channel at a time.
+// CC123 releases held notes with the existing 4 ms Gate envelope;
+// CC120 immediately kills all voices, including non-held One-Shots.
+function midi_release_channel(channel,all_sound_off) local(v) (
+  v=0;
+  loop(MAX_VOICES,
+    VOICE_CHAN_BASE[v]==channel && (all_sound_off || VOICE_HELD_BASE[v]>=0.5) ? (
+      VOICE_HELD_BASE[v]=0;
+      VOICE_STUTTER_BASE[v]=0;
+      STUT_REMAIN_BASE[v]=0;
+      all_sound_off ? (
+        VOICE_ACTIVE_BASE[v]=0;
+        VOICE_RELEASE_BASE[v]=0;
+      ) : VOICE_ACTIVE_BASE[v]>=0.5 ? (
+        VOICE_RELEASE_BASE[v]=max(1,floor(srate*0.004+0.5));
+      );
+    );
+    v+=1;
+  );
+  STUT_SHIFT_KEY_BASE[channel]=0;
+  STUT_SHIFT_CC_BASE[channel]=0;
+);

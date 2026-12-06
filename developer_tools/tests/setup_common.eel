@@ -1,0 +1,4 @@
+// Common test setup: a small mono sample, 8 even slices, default state.
+sample_frames=480000; sample_rate=48000; srate=48000; sample_channels=1; active_sample_base=0;
+sample_slots=480000;
+slider1=8; prev_count=8; reset_even();

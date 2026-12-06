@@ -1,0 +1,191 @@
+// BeatSushi helper functions. Import-only EEL2 source.
+@init
+function reset_ir_engine() local(c,k,p,off,a) (
+  ir_fill=0;
+  ir_serial=0;
+  c=0;
+  loop(64,
+    IR_ACTIVITY_BASE[c]=0;
+    off=c*IR_HOP;
+    k=0;
+    loop(IR_HOP,
+      IR_INPUT_BASE[off+k]=0;
+      IR_OUTPUT_BASE[off+k]=0;
+      IR_DRY_BASE[off+k]=0;
+      IR_OVERLAP_BASE[off+k]=0;
+      k+=1;
+    );
+    p=0;
+    loop(IR_MAX_PARTS,
+      IR_AGE_BASE[c*IR_MAX_PARTS+p]=-1000000000;
+      p+=1;
+    );
+    c+=1;
+  );
+);
+
+// Resample the stored native-rate IR by interpolation to the current project
+// rate; convert each successive 256-tap partition to a 512-point FFT.
+// Explicitly store left/right separately (mono reuses the left response).
+function build_ir_partitions()
+local(output_frames,part,k,p,ch,t,si,s0,s1,frac,a,b,sample,base,raw0,raw1) (
+  ir_ready=0;
+  ir_parts=0;
+  (ir_frames>=2 && ir_channels>=1 && ir_channels<=2 && ir_sample_rate>=1000) ? (
+    output_frames=ceil(ir_frames*srate/ir_sample_rate);
+    output_frames<=IR_HOP*IR_MAX_PARTS ? (
+      ir_parts=ceil(output_frames/IR_HOP);
+      ch=0;
+      loop(ir_channels,
+        p=0;
+        loop(ir_parts,
+          k=0;
+          loop(IR_FFT_N,
+            sample=0;
+            (k<IR_HOP && p*IR_HOP+k<output_frames) ? (
+              t=(p*IR_HOP+k)*ir_sample_rate/srate;
+              si=min(ir_frames-1,floor(t));
+              s0=IR_RAW_BASE+si*ir_channels+ch;
+              s1=IR_RAW_BASE+min(ir_frames-1,si+1)*ir_channels+ch;
+              frac=max(0,min(1,t-si));
+              sample=s0[0]*(1-frac)+s1[0]*frac;
+            );
+            IR_FFT_BASE[2*k]=sample;
+            IR_FFT_BASE[2*k+1]=0;
+            k+=1;
+          );
+          fft(IR_FFT_BASE,IR_FFT_N);
+          fft_permute(IR_FFT_BASE,IR_FFT_N);
+          base=IR_HSPEC_BASE+(ch*IR_MAX_PARTS+p)*IR_FFT_STRIDE;
+          k=0;
+          loop(IR_FFT_STRIDE,base[k]=IR_FFT_BASE[k];k+=1;);
+          p+=1;
+        );
+        ch+=1;
+      );
+      ir_ready=1;
+      ir_error=0;
+    ) : ir_error=5; // Host rate pushes resampled IR beyond partition capacity
+  );
+  ir_rebuild=0;
+  ir_built_rate=srate;
+  reset_ir_engine();
+);
+
+// Run only at the end of a full 256-sample hop. Uses overlap-add and the
+// Fourier-domain delay line shared by all 32 independent stereo slice buses.
+function process_ir_hop()
+local(c,p,k,hch,ring,age,xb,hb,bb,ob,ov,fb,sumre,sumim,xr,xi,hr,hi,now,head) (
+  ir_serial+=1;
+  head=ir_serial%IR_MAX_PARTS;
+  c=0;
+  loop(slider1*2,
+    IR_ACTIVITY_BASE[c]>0 ? (
+      fb=IR_FFT_BASE;
+      k=0;
+      bb=IR_INPUT_BASE+c*IR_HOP;
+      loop(IR_FFT_N,
+        fb[2*k]=k<IR_HOP ? bb[k] : 0;
+        fb[2*k+1]=0;
+        k+=1;
+      );
+      fft(fb,IR_FFT_N);
+      fft_permute(fb,IR_FFT_N);
+      xb=IR_XSPEC_BASE+(c*IR_MAX_PARTS+head)*IR_FFT_STRIDE;
+      k=0;
+      loop(IR_FFT_STRIDE,xb[k]=fb[k];k+=1;);
+      IR_AGE_BASE[c*IR_MAX_PARTS+head]=ir_serial;
+
+      k=0;
+      loop(IR_FFT_STRIDE,IR_SUM_BASE[k]=0;k+=1;);
+      hch=ir_channels==2 ? c%2 : 0;
+      p=0;
+      loop(ir_parts,
+        ring=(head-p+IR_MAX_PARTS)%IR_MAX_PARTS;
+        age=IR_AGE_BASE[c*IR_MAX_PARTS+ring];
+        age==ir_serial-p ? (
+          xb=IR_XSPEC_BASE+(c*IR_MAX_PARTS+ring)*IR_FFT_STRIDE;
+          hb=IR_HSPEC_BASE+(hch*IR_MAX_PARTS+p)*IR_FFT_STRIDE;
+          k=0;
+          loop(IR_FFT_N,
+            xr=xb[2*k]; xi=xb[2*k+1];
+            hr=hb[2*k]; hi=hb[2*k+1];
+            IR_SUM_BASE[2*k]+=xr*hr-xi*hi;
+            IR_SUM_BASE[2*k+1]+=xr*hi+xi*hr;
+            k+=1;
+          );
+        );
+        p+=1;
+      );
+      fft_ipermute(IR_SUM_BASE,IR_FFT_N);
+      ifft(IR_SUM_BASE,IR_FFT_N);
+      ob=IR_OUTPUT_BASE+c*IR_HOP;
+      ov=IR_OVERLAP_BASE+c*IR_HOP;
+      k=0;
+      loop(IR_HOP,
+        ob[k]=IR_SUM_BASE[2*k]/IR_FFT_N+ov[k];
+        ov[k]=IR_SUM_BASE[2*(k+IR_HOP)]/IR_FFT_N;
+        k+=1;
+      );
+      IR_ACTIVITY_BASE[c]-=1;
+    ) : (
+      ob=IR_OUTPUT_BASE+c*IR_HOP;
+      ov=IR_OVERLAP_BASE+c*IR_HOP;
+      k=0;
+      loop(IR_HOP,ob[k]=0;ov[k]=0;k+=1;);
+    );
+    c+=1;
+  );
+  ir_fill=0;
+);
+
+function load_ir_from_handle(h,path_string)
+local(nch,rate,slots,frames,n,read_count,j,lastslash,c) (
+  nch=0;
+  rate=0;
+  file_riff(h,nch,rate);
+  (nch==1 || nch==2) && rate>=1000 ? (
+    slots=max(0,file_avail(h));
+    frames=floor(slots/nch);
+    frames>=2 && frames/rate<=IR_MAX_DURATION && slots<=IR_MAX_RAW_SLOTS ? (
+      ir_ready=0; // disable DSP before replacing the owned audio buffer
+      read_count=file_mem(h,IR_RAW_BASE,frames*nch);
+      read_count==frames*nch ? (
+        ir_frames=frames;
+        ir_channels=nch;
+        ir_sample_rate=rate;
+        strcpy(#ir_name,path_string);
+        lastslash=-1;
+        j=0;
+        loop(strlen(#ir_name),
+          c=str_getchar(#ir_name,j,'cu');
+          (c==47 || c==92) ? lastslash=j;
+          j+=1;
+        );
+        lastslash>=0 ? (
+          strcpy_from(#ir_short_name,#ir_name,lastslash+1);
+          strcpy(#ir_name,#ir_short_name);
+        );
+        ir_rebuild=1;
+        ir_error=0;
+        slider14=1;
+        sliderchange(slider14);
+        // New IRs automatically engage the protection limiter. Project recall
+        // does not call this loader and therefore respects saved limiter Off.
+        slider242=1;
+        sliderchange(slider242);
+        slider5=(floor(slider5)+1)%1000000;
+        sliderchange(slider5);
+      ) : ir_error=2;
+    ) : ir_error=4; // reject, rather than truncate, if >240ms or raw-slot capacity
+  ) : ir_error=3;
+);
+
+function load_ir_path(path_string) local(h) (
+  h=file_open(path_string);
+  h>=0 ? (
+    load_ir_from_handle(h,path_string);
+    file_close(h);
+  ) : ir_error=1;
+);
+

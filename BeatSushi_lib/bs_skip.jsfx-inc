@@ -1,0 +1,145 @@
+// Non-destructive slice skipping. Slot indices and output buses stay fixed;
+// only the compact white-key assignment and the *display* are remapped.
+// Import-only EEL2 source (definitions only).
+@init
+// Slice index containing source position t (0..1) in the full-width timeline.
+function ui_find_slot(t) local(j) (
+  j=0;
+  while(j<slider1-1 && t>=BOUND_BASE[j+1]) (
+    j+=1;
+  );
+  j;
+);
+function skip_active_count() local(i,n) (
+  i=0;n=0;
+  loop(slider1,
+    SKIP_BASE[i]<0.5 ? n+=1;
+    i+=1;
+  );
+  n;
+);
+function skip_first_active() local(i,found) (
+  found=-1;i=0;
+  loop(slider1,
+    found<0 && SKIP_BASE[i]<0.5 ? found=i;
+    i+=1;
+  );
+  found;
+);
+function skip_slot_to_order(slot) local(i,ordinal) (
+  ordinal=0;i=0;
+  loop(min(slider1,max(0,slot)),
+    SKIP_BASE[i]<0.5 ? ordinal+=1;
+    i+=1;
+  );
+  slot>=0 && slot<slider1 && SKIP_BASE[slot]<0.5 ? ordinal : -1;
+);
+function skip_order_to_slot(ord) local(i,n,result) (
+  result=-1;n=0;i=0;
+  loop(slider1,
+    SKIP_BASE[i]<0.5 ? (
+      n==ord ? result=i;
+      n+=1;
+    );
+    i+=1;
+  );
+  result;
+);
+function skip_key_for_slot(slot) local(ord) (
+  ord=skip_slot_to_order(slot);
+  ord>=0 ? NOTE_BASE[ord] : -1;
+);
+function skip_guarantee_active() (
+  skip_active_count()<1 ? SKIP_BASE[0]=0;
+);
+// Nearest playable slice to `slot`: itself, else the previous one, else the
+// next one (distance ties go to the left).
+function skip_nearest_active(slot) local(d,found) (
+  slot=max(0,min(slider1-1,floor(slot)));
+  found=-1;d=0;
+  while(found<0 && d<slider1) (
+    slot-d>=0 && SKIP_BASE[slot-d]<0.5 ? found=slot-d :
+    slot+d<slider1 && SKIP_BASE[slot+d]<0.5 ? found=slot+d;
+    d+=1;
+  );
+  found<0 ? 0 : found;
+);
+// Collapsed view hides skipped slices, so the selection must stay on a
+// visible (playable) one. A no-op in the full view.
+function skip_fix_selection() (
+  ui_hide_skipped>=0.5 && SKIP_BASE[selected]>=0.5 ? selected=skip_nearest_active(selected);
+);
+// Toggle is one Undo point; reject skipping the last active slice.
+function skip_toggle(slot) local(ok) (
+  ok=0;
+  slot>=0 && slot<slider1 ? (
+    SKIP_BASE[slot]>=0.5 ? (
+      SKIP_BASE[slot]=0;ok=1;
+    ) : skip_active_count()>1 ? (
+      SKIP_BASE[slot]=1;ok=1;
+    );
+    ok ? (
+      skip_fix_selection();
+      ui_cache_dirty=1;
+    );
+  );
+  ok;
+);
+// Cache the compacted screen intervals. A hidden slice occupies zero screen
+// width, but its audio and physical [BOUND] values are left untouched.
+function skip_layout_update() local(i,total,cursor,width) (
+  total=0;i=0;
+  loop(slider1,
+    SKIP_BASE[i]<0.5 ? total+=max(0,BOUND_BASE[i+1]-BOUND_BASE[i]);
+    i+=1;
+  );
+  total=max(0.0000001,total);
+  cursor=0;i=0;
+  loop(slider1,
+    SKIP_BASE[i]<0.5 ? (
+      width=max(0,BOUND_BASE[i+1]-BOUND_BASE[i])/total;
+      (UI_COMPACT_START_BASE+i)[0]=cursor;
+      (UI_COMPACT_END_BASE+i)[0]=min(1,cursor+width);
+      cursor+=width;
+    ) : (
+      (UI_COMPACT_START_BASE+i)[0]=-1;
+      (UI_COMPACT_END_BASE+i)[0]=-1;
+    );
+    i+=1;
+  );
+);
+function skip_display_left(i) (
+  ui_hide_skipped>=0.5 ? 50+(UI_COMPACT_START_BASE+i)[0]*960 : 50+(BOUND_BASE[i]-ui_view_start)*960/ui_view_span;
+);
+function skip_display_right(i) (
+  ui_hide_skipped>=0.5 ? 50+(UI_COMPACT_END_BASE+i)[0]*960 : 50+(BOUND_BASE[i+1]-ui_view_start)*960/ui_view_span;
+);
+function skip_display_slot(x) local(i,p,found) (
+  ui_hide_skipped<0.5 ? (
+    // Full-view hit-testing uses the unmodified source timeline.
+    ui_find_slot(max(0,min(0.9999999,ui_view_start+(x-50)/960*ui_view_span)));
+  ) : (
+    p=max(0,min(0.9999999,(x-50)/960));
+    found=skip_first_active();i=0;
+    loop(slider1,
+      SKIP_BASE[i]<0.5 && p>=(UI_COMPACT_START_BASE+i)[0] ? found=i;
+      i+=1;
+    );
+    found;
+  );
+);
+function skip_display_source_time(p) local(i,t,begin,end) (
+  p=max(0,min(0.9999999,p));
+  i=skip_display_slot(50+p*960);
+  begin=(UI_COMPACT_START_BASE+i)[0];
+  end=(UI_COMPACT_END_BASE+i)[0];
+  t=BOUND_BASE[i]+(BOUND_BASE[i+1]-BOUND_BASE[i])*(p-begin)/max(0.0000001,end-begin);
+  max(BOUND_BASE[i],min(BOUND_BASE[i+1],t));
+);
+function skip_display_cursor_x(i,t) local(beg,en,frac) (
+  ui_hide_skipped<0.5 ? 50+(t-ui_view_start)*960/ui_view_span : (
+    beg=(UI_COMPACT_START_BASE+i)[0];en=(UI_COMPACT_END_BASE+i)[0];
+    frac=(t-BOUND_BASE[i])/max(0.0000001,BOUND_BASE[i+1]-BOUND_BASE[i]);
+    50+960*(beg+max(0,min(1,frac))*(en-beg));
+  );
+);

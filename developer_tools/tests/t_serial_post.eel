@@ -1,0 +1,15 @@
+chk(1, slider1==8 && prev_count==8);                      // slice count restored
+chk(2, abs(BOUND_BASE[2]-0.2)<0.000001 && abs(BOUND_BASE[7]-0.9)<0.000001);
+chk(3, abs(GAIN_BASE[3]-0.8)<0.000001 && abs(PAN_BASE[0]+0.7)<0.000001 && PITCH_BASE[0]==-4 && PITCH_BASE[7]==3);
+chk(4, REVERSE_BASE[1]==1 && MODE_BASE[0]==1 && STUT_RATE_BASE[5]==2);
+chk(5, abs(FADE_IN_BASE[4]-5)<0.000001 && abs(FADE_OUT_BASE[7]-9)<0.000001);
+chk(6, SKIP_BASE[2]==1 && SKIP_BASE[5]==1 && SKIP_BASE[0]==0 && skip_active_count()==6);
+chk(7, ui_theme==6 && ui_snap==0 && rec_mode==1 && abs(rec_threshold_db+20)<0.000001);
+chk(8, ui_hide_skipped==0);                               // compact view not persisted
+chk(9, selected==0);                                      // selection reset before the skip guarantee
+chk(10, ui_edit_all==0);
+chk(11, sample_frames==100 && sample_channels==1 && abs(active_sample_base[10]-sin(1)*0.5)<0.000001);
+chk(12, slice_state_valid(0) && slice_state_valid(1) && slice_state_valid(2) && slice_state_valid(4));
+chk(13, slice_state_valid(3)==0);                         // damaged slot rejected
+p=STATE_BASE+4*STATE_STRIDE; chk(14, abs((p+SNAP_GAIN)[0]-1.4)<0.000001);   // slot content intact
+p=STATE_BASE+0*STATE_STRIDE; chk(15, (p+SNAP_SKIP+2)[0]==1);            // skip flags live in their own snapshot field

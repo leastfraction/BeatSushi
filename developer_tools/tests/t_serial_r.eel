@@ -1,0 +1,5 @@
+// ---- reader side: start from deliberately different state, then @serialize loads ----
+sample_slots=0; sample_frames=0; slider1=3; prev_count=3; reset_even(); selected=2;
+ui_theme=1; ui_snap=1; rec_mode=0; rec_threshold_db=-30; ui_hide_skipped=1;
+j=0; loop(32, SKIP_BASE[j]=0; GAIN_BASE[j]=1; j+=1;);
+slider241=0;

@@ -1,0 +1,110 @@
+// BeatSushi helper functions. Import-only EEL2 source.
+@init
+function reset_output_effects() local(j) (
+  j=0;
+  loop(MAX_SLICES,
+    HOLD_L_BASE[j]=0; HOLD_R_BASE[j]=0;
+    LP1_L_BASE[j]=0; LP1_R_BASE[j]=0;
+    LP2_L_BASE[j]=0; LP2_R_BASE[j]=0;
+    RATE_PHASE_BASE[j]=1;
+    j+=1;
+  );
+);
+
+// Lookahead peak limiter (after Signalsmith Audio, "Designing a straightforward
+// limiter"). Per stereo bus:
+//   1. A monotonic queue gives the maximum peak over the lookahead window
+//      [clock-L, clock], so the gain needed for the delayed sample is known
+//      L samples before that sample is played. O(1) amortised per sample.
+//   2. The required gain is release-smoothed (~50 ms back up to unity).
+//   3. A boxcar average over the same N=L+1 samples turns the instant gain
+//      drop into a linear ramp of length L that finishes exactly as the peak
+//      arrives. Every value in the averaging window is <= 1/peak of the
+//      delayed sample, so the average is too: no gain step, and the final
+//      +/-1 clip is only a safety net for float rounding.
+// All counters (clock, queue head/tail) are doubles that only ever grow, so
+// every ring index uses lim_mod(), an exact floating-point modulo. EEL2's %
+// truncates to a 32-bit int and would break after ~3 h at 192 kHz.
+function lim_mod(x) ( x-floor(x*(1/LIM_RING))*LIM_RING; );
+
+function reset_limiter() local(i,n) (
+  limiter_clock=0;
+  limiter_hot_samples=0;
+  n=limiter_lookahead+1;
+  i=0;
+  loop(MAX_SLICES,
+    LIM_HEAD_BASE[i]=0;
+    LIM_TAIL_BASE[i]=0;
+    LIM_GAIN_BASE[i]=1;
+    LIM_SUM_BASE[i]=n;
+    LIM_RED_BASE[i]=0;
+    i+=1;
+  );
+  i=0;
+  loop(LIM_RING*MAX_SLICES*2,
+    LIM_AUDIO_BASE[i]=0;
+    i+=1;
+  );
+  i=0;
+  loop(LIM_RING*MAX_SLICES,
+    LIM_WANT_BASE[i]=1;
+    i+=1;
+  );
+);
+
+// Returns a stereo pair through the variables limiter_out_l/r.
+function process_limiter_bus(bus,in_l,in_r)
+  local(slot,mem,peak,head,tail,qbase,pbase,expiry,window_peak,wanted,gain,
+        n,wbase,old,sum,red,avg,readmem) (
+  n=limiter_lookahead+1;
+  slot=lim_mod(limiter_clock);
+  mem=LIM_AUDIO_BASE+bus*LIM_RING*2+slot*2;
+  mem[0]=in_l;
+  mem[1]=in_r;
+  peak=max(abs(in_l),abs(in_r));
+  head=LIM_HEAD_BASE[bus];
+  tail=LIM_TAIL_BASE[bus];
+  qbase=LIM_QINDEX_BASE+bus*LIM_RING;
+  pbase=LIM_QPEAK_BASE+bus*LIM_RING;
+  // Pop weaker future peaks, then append the current sample's peak.
+  while(tail>head && (pbase+lim_mod(tail-1))[0]<=peak) (
+    tail-=1;
+  );
+  (qbase+lim_mod(tail))[0]=limiter_clock;
+  (pbase+lim_mod(tail))[0]=peak;
+  tail+=1;
+  // The delayed output sample is at clock-lookahead; drop expired entries.
+  expiry=limiter_clock-limiter_lookahead;
+  while(head<tail && (qbase+lim_mod(head))[0]<expiry) (
+    head+=1;
+  );
+  LIM_HEAD_BASE[bus]=head;
+  LIM_TAIL_BASE[bus]=tail;
+  window_peak=head<tail ? (pbase+lim_mod(head))[0] : 0;
+  wanted=window_peak>1 ? 1/window_peak : 1;
+  // Release smoothing; the attack is instant here and ramped below.
+  gain=LIM_GAIN_BASE[bus];
+  gain=min(wanted,gain+(1-gain)*limiter_release_coeff);
+  LIM_GAIN_BASE[bus]=gain;
+  // Boxcar average over the last N gains (running sum, ring of N values).
+  wbase=LIM_WANT_BASE+bus*LIM_RING;
+  old=(wbase+lim_mod(limiter_clock-n+LIM_RING))[0];
+  sum=LIM_SUM_BASE[bus]+gain-old;
+  red=LIM_RED_BASE[bus]+(gain<1?1:0)-(old<1?1:0);
+  // With no reduced entry left the sum is exactly N again: cancels any drift.
+  red<=0 ? ( red=0; sum=n; );
+  (wbase+slot)[0]=gain;
+  LIM_SUM_BASE[bus]=sum;
+  LIM_RED_BASE[bus]=red;
+  avg=min(1,sum/n);
+  window_peak>1.0000001 ? limiter_hot_samples=max(limiter_hot_samples,floor(srate*0.12));
+  limiter_clock>=limiter_lookahead ? (
+    readmem=LIM_AUDIO_BASE+bus*LIM_RING*2+lim_mod(limiter_clock-limiter_lookahead)*2;
+    limiter_out_l=max(-1,min(1,readmem[0]*avg));
+    limiter_out_r=max(-1,min(1,readmem[1]*avg));
+  ) : (
+    limiter_out_l=0;
+    limiter_out_r=0;
+  );
+);
+

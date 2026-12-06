@@ -1,0 +1,339 @@
+{
+  "name": "BeatSushi",
+  "version": "v4.6.1",
+  "public_tag": "v0.9.0",
+  "saved_state_format": 1,
+  "single_file_generated_from_sources_and_in_sync": true,
+  "reaper_host_tested": true,
+  "status": {},
+  "files": {
+    ".gitattributes": {
+      "sha256": "d757f893855783e07385c0833da4dbc270326eed777c53ad719bb3907b595c9f",
+      "bytes": 471
+    },
+    ".gitignore": {
+      "sha256": "cc198260c8d43c513a4d1433729ebd937cb473312c4fa3d3537c35576338f882",
+      "bytes": 236
+    },
+    "BeatSushi.jsfx": {
+      "sha256": "fa7db5fd46e0c578bd8614da3139f5c6bce080da61c194903c1e739f643d7c8f",
+      "bytes": 115033
+    },
+    "BeatSushi_Drop_Zone.lua": {
+      "sha256": "8ac97c454699433acffd5dfd5e9423d30fd0c8e141b39eb89eb1ae2dcd308762",
+      "bytes": 35809
+    },
+    "CHANGELOG.md": {
+      "sha256": "1b649647cc4dc4fb048e13ab6fcbea66ad20279b94f38ddeb6c5cefd1372610c",
+      "bytes": 8002
+    },
+    "LICENSE": {
+      "sha256": "ea1359419e8046b3c38537c4ac923faab4f68b43f752d55ae2dd516ccf70df5a",
+      "bytes": 1087
+    },
+    "MIGRATION.md": {
+      "sha256": "a0abed57f094da5e9bc471eed81fe01d7880ea1ddd840e82d994abcbfb198167",
+      "bytes": 1585
+    },
+    "README.md": {
+      "sha256": "e956958f27fcae54931f96e27f8545802ceceb46d729418865e8f206bf9efd8b",
+      "bytes": 8809
+    },
+    "THIRD_PARTY_NOTICES.md": {
+      "sha256": "887f37da8978a5a0fcc2992b5d5ae00c47a0d8dce53855f0bdd24c23cd408694",
+      "bytes": 532
+    },
+    "BeatSushi_assets/bg_dusk.png": {
+      "sha256": "e77eb70f2d4794272131b7d5d0ecd28fd2117f57bb6ba977b9c74f9ee402d1cb",
+      "bytes": 39800
+    },
+    "BeatSushi_assets/bg_vice.png": {
+      "sha256": "ad4b5748152982d12d2e84d0c80655ba16e16c9c35db245a1dd86c117f6a82f1",
+      "bytes": 87590
+    },
+    "BeatSushi_assets/controls_0_0.png": {
+      "sha256": "4536c4c9935136ac8e4eeb3f65539133e32567d331af093299d9774cf25bc8d5",
+      "bytes": 188924
+    },
+    "BeatSushi_assets/controls_1_0.png": {
+      "sha256": "226eaa46c4dbdc4320b52b8d09894334805a3bba9ef842d817d33daeb5d9b77c",
+      "bytes": 184243
+    },
+    "BeatSushi_assets/controls_2_0.png": {
+      "sha256": "35e7a8302f6302ec6da13e1afb4afd1d434514a799dfa4d48520a489111e371b",
+      "bytes": 183692
+    },
+    "BeatSushi_assets/controls_3_0.png": {
+      "sha256": "ef5980235abff0176756b53fdfe2991b005ebed094a8f75f9d2500756bd0e017",
+      "bytes": 167816
+    },
+    "BeatSushi_assets/controls_4_0.png": {
+      "sha256": "0c530473ed06f79fb1284a63565b175e808857ad0bfe92cb644f607c5f18817b",
+      "bytes": 185656
+    },
+    "BeatSushi_assets/controls_atlas_manifest.json": {
+      "sha256": "1993443366db41d8e723030f1d311e5e52b0e01f2634dd0aeb12d36b4f58af3c",
+      "bytes": 8791
+    },
+    "BeatSushi_assets/controls_neutral_0.png": {
+      "sha256": "ab2e8e614175a1213dd8a8187779dc2c22ab8ffe0749400b26969a078d1c853a",
+      "bytes": 131110
+    },
+    "BeatSushi_assets/controls_neutral_manifest.json": {
+      "sha256": "7f51ad45c8ec34b4dcef58de0ab9a30fa0dc76465ef59ebcef04c62c85a098fe",
+      "bytes": 13253
+    },
+    "BeatSushi_assets/icon_neutral_locked.png": {
+      "sha256": "c832518342d2092a95983dfc67b5d33172c7326c7513b2ff593ca85ca3baa029",
+      "bytes": 2579
+    },
+    "BeatSushi_assets/icon_neutral_shirt.png": {
+      "sha256": "3e077b9e0547f019e5b6d5febb40bf9be4343a4d127e9efa8ecb4bf28231683d",
+      "bytes": 2559
+    },
+    "BeatSushi_assets/icon_neutral_unlocked.png": {
+      "sha256": "ef4ebfac3434755525f6db09f44671501965d88c05b53e30bcf16bae1e41262f",
+      "bytes": 2544
+    },
+    "BeatSushi_assets/knob_neutral_bipolar_65f.png": {
+      "sha256": "ac0c5a456c5700400f1b0839dae2df3461be2dd4e017e380c21eaee09fef2b49",
+      "bytes": 485725
+    },
+    "BeatSushi_assets/knob_neutral_unipolar_65f.png": {
+      "sha256": "a304972ee0c344d6eeade87236d97fc39036ea9425894162c357197358e913c5",
+      "bytes": 477029
+    },
+    "BeatSushi_assets/theme0_locked.png": {
+      "sha256": "775f19b99eb5e335b3062f6fd5f897019c8397b1fdd7b2580b9c816df27c939b",
+      "bytes": 3260
+    },
+    "BeatSushi_assets/theme0_shirt.png": {
+      "sha256": "ec596036269c5dd0f6bb60c753eb1e160efdc2cf57697c31b5175ec64fed6e4d",
+      "bytes": 2831
+    },
+    "BeatSushi_assets/theme0_unlocked.png": {
+      "sha256": "ad9ba0d900244771ff486c50fb26810ae77e9dce92e9d82ca7f59599214a7f1e",
+      "bytes": 3512
+    },
+    "BeatSushi_assets/theme1_locked.png": {
+      "sha256": "f103d371e8e5f0e6e9acf6939d407193b70e7ff3f4e05e7e42cf28e253df2238",
+      "bytes": 3111
+    },
+    "BeatSushi_assets/theme1_shirt.png": {
+      "sha256": "9342b14a8e745c16d092b9e050968a597acab26bdc18023045ac587143826d68",
+      "bytes": 2830
+    },
+    "BeatSushi_assets/theme1_unlocked.png": {
+      "sha256": "0564bea39d4c05bcb0c52ade6a77e50a68aa5c209d3a529ed1afa5a2165caeb8",
+      "bytes": 3397
+    },
+    "BeatSushi_assets/theme2_locked.png": {
+      "sha256": "47de40664bc43b57da40fc5b20e3ee9744b16598d09379165cb0bfdd9e31a769",
+      "bytes": 3265
+    },
+    "BeatSushi_assets/theme2_shirt.png": {
+      "sha256": "2e9bfeaf92f80b3ce449f25a3f0e7868a602a383290fa231701db1a1220f3854",
+      "bytes": 2832
+    },
+    "BeatSushi_assets/theme2_unlocked.png": {
+      "sha256": "141d1e247e00c66fa4c0d4cb2bca538587b5f27914f8799b0f46ad775a571ffc",
+      "bytes": 3545
+    },
+    "BeatSushi_assets/theme3_locked.png": {
+      "sha256": "3b17eff0a6b079c0c91bca1154d01f2dd3f3e86e9de38ef325e87efa42263b00",
+      "bytes": 2881
+    },
+    "BeatSushi_assets/theme3_shirt.png": {
+      "sha256": "ce3a9883c37adbde3cdc29e5ee1592d00017bf235635e6d4a7c72b41c5058878",
+      "bytes": 2605
+    },
+    "BeatSushi_assets/theme3_unlocked.png": {
+      "sha256": "ccb1354e04ddad43087a7236cccabab75416371dc2878d8a8200ce98a63c7f63",
+      "bytes": 3150
+    },
+    "BeatSushi_assets/theme4_locked.png": {
+      "sha256": "88d0fc02cb037b98987f829cdb79fefde87582f0cb8fe3e4af68f2cb851de4dd",
+      "bytes": 3280
+    },
+    "BeatSushi_assets/theme4_shirt.png": {
+      "sha256": "b5d76c0762811878584e9f03e83a4e162ed63369b5c6ab4e4fc681b30caddd4a",
+      "bytes": 2783
+    },
+    "BeatSushi_assets/theme4_unlocked.png": {
+      "sha256": "1c50bbae458bc5c295ee38c4bcbe5ef3e1a61514f50c0d02383eb2f8b921c47e",
+      "bytes": 3462
+    },
+    "BeatSushi_lib/bs_convolution.jsfx-inc": {
+      "sha256": "1a9c3b1d9650bda89faff54381e98ed6b646c5632ca0b40b9e47777fb8751979",
+      "bytes": 5615
+    },
+    "BeatSushi_lib/bs_edit.jsfx-inc": {
+      "sha256": "8d9e8368a2f0adeee1c92e92f5c981eba7dacb86e0810193260a586001cae3b0",
+      "bytes": 16048
+    },
+    "BeatSushi_lib/bs_output.jsfx-inc": {
+      "sha256": "b97ae0f3d611e66ca9aa40bf6dcf10dd770b3f74332909682ded890b5ae4edd6",
+      "bytes": 3863
+    },
+    "BeatSushi_lib/bs_recording.jsfx-inc": {
+      "sha256": "adb7237ffbccf754e272b40e739236b613e25456e7cce7d6f37e8ec33ab4d883",
+      "bytes": 4932
+    },
+    "BeatSushi_lib/bs_skip.jsfx-inc": {
+      "sha256": "2d8e8c8c8e4df479d3da511405077d79ab758d0c1f5a8d2945ca291d97734996",
+      "bytes": 4363
+    },
+    "BeatSushi_lib/bs_stutter.jsfx-inc": {
+      "sha256": "cdd95c71f353a779b331952d4380a1b2e2ba417b55c944f5e4e8202f56415804",
+      "bytes": 3602
+    },
+    "BeatSushi_lib/bs_ui.jsfx-inc": {
+      "sha256": "8ff581615a226a996fdc8f9b4f16007a22ae1a580b08cffb79cf0fa0b8caa5be",
+      "bytes": 15116
+    },
+    "BeatSushi_lib/bs_voices.jsfx-inc": {
+      "sha256": "95064d8c5acf57ab192f4287d54bc0c66fa5b4bd70a1b087a4fa9da08c9d9fad",
+      "bytes": 3405
+    },
+    "developer_tools/README_DEV.txt": {
+      "sha256": "bb9b9830675d48dd05bb33f7d5f1a37259670a3fb5b51dfeaa25033577262b23",
+      "bytes": 3796
+    },
+    "developer_tools/build_harness.sh": {
+      "sha256": "7ec6d2748967564ea40fb170810237e834ad2c47485d384fcc02036f620cc904",
+      "bytes": 882
+    },
+    "developer_tools/build_manifest.py": {
+      "sha256": "546bbbfa09d697d444a52003367be5deb8d985d83474ce4cf5d35ec0df6e61f8",
+      "bytes": 1686
+    },
+    "developer_tools/build_singlefile.py": {
+      "sha256": "f3381efb879b847ae444e0ff307e2a7314782422ca08ab895a05795c7902e25d",
+      "bytes": 2352
+    },
+    "developer_tools/check_compile.sh": {
+      "sha256": "276b72cfd24237ccf4c1b51fb09ab6205b92dd5264fae937f81e56848cdf2d11",
+      "bytes": 472
+    },
+    "developer_tools/check_names.py": {
+      "sha256": "b42531780b081f4e61f2ef3b336562bb46178c05909ef3f2fbf475e980dd1eb0",
+      "bytes": 1082
+    },
+    "developer_tools/eel_compile.c": {
+      "sha256": "9700e550648b74407a5b8c77b610844f0b8a1c58d9ecc6f1cf680fe37dc45398",
+      "bytes": 1990
+    },
+    "developer_tools/eel_gfx.c": {
+      "sha256": "3348dac72f8ff219a9ba6d1df83c48f4c90d93c56c33dd5060f11e8113b27492",
+      "bytes": 9250
+    },
+    "developer_tools/eel_run.c": {
+      "sha256": "0c83f2348311bdc03a9942c3afd6a7ea4ab35b8bfdfb6788c3c0f7d208ce7013",
+      "bytes": 3857
+    },
+    "developer_tools/gfx_preview.py": {
+      "sha256": "71cf129b5391c0447fe2ac94030a0f5453f072146100aae33de5115659f7e07e",
+      "bytes": 10355
+    },
+    "developer_tools/memory_map_check.py": {
+      "sha256": "0c556f913b20ce84f1aa015720bd07f2f0ef928be38816b08ce41c0ae9689661",
+      "bytes": 4264
+    },
+    "developer_tools/prep.py": {
+      "sha256": "1426998e41f5325e98419d53cb9a648ecfbdb3babf91e760b012d526b22bfd60",
+      "bytes": 1765
+    },
+    "developer_tools/run_all_checks.sh": {
+      "sha256": "58a396599959e5a1aaf6ae1119107266202c4d5490cf25229badb43eaa9bb679",
+      "bytes": 1330
+    },
+    "developer_tools/run_gfx_tests.py": {
+      "sha256": "d213d20db08f90d2972a651dd10cf6d6ab0b77d80ac0639ac5f1263e79a34744",
+      "bytes": 4858
+    },
+    "developer_tools/run_lua_tests.py": {
+      "sha256": "f36ddbdac5641ef65358ebbf3c82edac63c6bb06c0673ea888e2857f99dd75be",
+      "bytes": 6850
+    },
+    "developer_tools/run_tests.py": {
+      "sha256": "c5c8de83312da169edf8a0beef0e2a5f852dc6b9d47f28b8ed2bed72e4355cb4",
+      "bytes": 5067
+    },
+    "developer_tools/asset_generators/gen_asset_pack.py": {
+      "sha256": "aef4c971fcbc1997af5add324463beaf9ac51f7d1efe0d3e1d2d65e8b62d7145",
+      "bytes": 50919
+    },
+    "developer_tools/asset_generators/gen_svg_synthwave.py": {
+      "sha256": "09602b53548c7fe26c65f1fc690460633d66a83a8e691ba91efcbc2c7d814b85",
+      "bytes": 34740
+    },
+    "developer_tools/asset_generators/gen_svg_vice.py": {
+      "sha256": "398763ff9e5f633d41b8c6b2ef8652094ccaf8b3978c4a83e5fff68ad2016c9d",
+      "bytes": 39448
+    },
+    "developer_tools/asset_generators/palettes_vice_dusk.json": {
+      "sha256": "d399ed4d0f6fd76068d4da4fde5c5b8013bd40309b86ba79acc36322d8168972",
+      "bytes": 7863
+    },
+    "developer_tools/tests/chk_lib.eel": {
+      "sha256": "8a69fd37d79a10a1143db8366c3b53d12ab0bfe97f1ab0ac89cf74be42b81bde",
+      "bytes": 102
+    },
+    "developer_tools/tests/setup_common.eel": {
+      "sha256": "93c26540cdcba442f44f6cfbcd63d9b4fc31dead0f00fb2f0fe6aaa6be5bcce6",
+      "bytes": 228
+    },
+    "developer_tools/tests/t_limiter.eel": {
+      "sha256": "596696907f7d7fcee5f930c3dd54ea3f3e3c739d653555fb886093a1311c9888",
+      "bytes": 2295
+    },
+    "developer_tools/tests/t_misc.eel": {
+      "sha256": "8d3c86b33f553f77e81f7a14e9dffda17ceff0961ffb3aa7c993215e4e96f32a",
+      "bytes": 1034
+    },
+    "developer_tools/tests/t_serial_badmagic_post.eel": {
+      "sha256": "e59e6e6be5c3ada47f1440ef6b7d1456b82ab5fe55d5bbe763656a72480c87ef",
+      "bytes": 128
+    },
+    "developer_tools/tests/t_serial_badmagic_r.eel": {
+      "sha256": "2d0bc9ef62ef9313c2f3f61e11644cc57eaa824f1813f31357ce55a319fbd3b9",
+      "bytes": 200
+    },
+    "developer_tools/tests/t_serial_post.eel": {
+      "sha256": "ea5e73a5841e217386675f95574f93570743230e2c67bfc71440d361d35d49c2",
+      "bytes": 1318
+    },
+    "developer_tools/tests/t_serial_r.eel": {
+      "sha256": "70963dd63bce0d6fbc184cf7f0bbf67c0b393d2d99844a588cc3dca3ec760b47",
+      "bytes": 316
+    },
+    "developer_tools/tests/t_serial_w.eel": {
+      "sha256": "7e531d623eeb5c1c8926399f5e2fe29b1ed8031e3defeaa9fd612f7d57abce9b",
+      "bytes": 1070
+    },
+    "developer_tools/tests/t_skip.eel": {
+      "sha256": "b5fb1e961295fee426b33b64d00b3dd3bd78d6e323b61bf93f5e079675fb2451",
+      "bytes": 2015
+    },
+    "docs/images/dusk-compact.png": {
+      "sha256": "ec665cbf82789155c1af82c53a457b20a15378240726c935119893e513a3d160",
+      "bytes": 138319
+    },
+    "docs/images/dusk.png": {
+      "sha256": "bb5b378d6bd5cde3eb29bb898feabe6e0ce5ca44bf8b4fa7c9ec0ec2afd833ae",
+      "bytes": 141639
+    },
+    "docs/images/vice-compact.png": {
+      "sha256": "cc60b0de7509cc46e115d5159b33977be6b7ff36b0101b82b4a7a6ae37618fc2",
+      "bytes": 178528
+    },
+    "docs/images/vice.png": {
+      "sha256": "3ff6a8464b7274203b913c895ea9ad626f8d7e19608b34d75245e3d7cddca602",
+      "bytes": 188897
+    },
+    "extras/BeatSushi_singlefile.jsfx": {
+      "sha256": "a43a9765444804307f4b10e9c15f471d2019e851229d0df9aaeb65881d38afca",
+      "bytes": 171253
+    }
+  }
+}

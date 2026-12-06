@@ -1,0 +1,110 @@
+// BeatSushi: tempo stutter and MIDI controller helpers. Import-only EEL2 source.
+// Rates: 0=1/8, 1=1/16, 2=1/32; -1 means no channel CC1 override.
+@init
+function reset_stutter_midi() local(ch) (
+  stut_ui_channel=0;
+  ch=0;
+  loop(16,
+    MIDI_BEND_BASE[ch]=0;
+    STUT_MOD_BASE[ch]=-1; // no CC1 received; use each slice's saved rate
+    STUT_SHIFT_KEY_BASE[ch]=0;
+    STUT_SHIFT_CC_BASE[ch]=0;
+    ch+=1;
+  );
+);
+function stutter_reset_channel(ch) (
+  STUT_MOD_BASE[ch]=-1;
+  STUT_SHIFT_KEY_BASE[ch]=0;
+  STUT_SHIFT_CC_BASE[ch]=0;
+  MIDI_BEND_BASE[ch]=0;
+);
+function stutter_set_cc(ch,value) local(desired) (
+  // Every legal MIDI CC1 value has a musical division, including zero.
+  // These are exact, non-overlapping zones for reproducible MIDI automation.
+  value=max(0,min(127,floor(value)));
+  desired=value<36 ? 0 : value<84 ? 1 : 2;
+  STUT_MOD_BASE[ch]=desired;
+  // Last CC1 event is a useful GUI display channel until a stutter is played
+  // on another channel. This never changes the stored per-slice setting.
+  stut_ui_channel=ch;
+);
+function stutter_current_rate(slice,ch) (
+  ch>=0 && ch<16 && STUT_MOD_BASE[ch]>=0 ?
+    STUT_MOD_BASE[ch] : STUT_RATE_BASE[slice];
+);
+function stutter_interval(v) local(ch,sl,div,bpm) (
+  ch=VOICE_CHAN_BASE[v];
+  sl=VOICE_SLICE_BASE[v];
+  div=max(0,min(2,floor(stutter_current_rate(sl,ch))));
+  bpm=tempo>0 ? tempo : 120;
+  // Eighth note is half a beat, sixteenth a quarter, 32nd an eighth.
+  max(1,floor(srate*60/bpm/(2^(div+1))+0.5));
+);
+function start_stutter(sl,vel,note,ch) local(v) (
+  v=start_slice(sl,vel,note,ch);
+  v>=0 ? (
+    VOICE_STUTTER_BASE[v]=1;
+    stut_ui_channel=ch;
+    VOICE_HELD_BASE[v]=1;
+    STUT_INTERVAL_BASE[v]=stutter_interval(v);
+    STUT_REMAIN_BASE[v]=STUT_INTERVAL_BASE[v];
+    STUT_AGE_BASE[v]=0;
+  );
+  v;
+);
+function stutter_advance(v) (
+  // CC1 affects the next retrigger boundary. A held stutter always stays
+  // active; a new CC1 division never drops notes or forces a mid-hit restart.
+  STUT_REMAIN_BASE[v]<=0 ? (
+    VOICE_POS_BASE[v]=0;
+    STUT_INTERVAL_BASE[v]=stutter_interval(v);
+    STUT_REMAIN_BASE[v]=STUT_INTERVAL_BASE[v];
+    STUT_AGE_BASE[v]=0;
+    FLASH_BASE[VOICE_SLICE_BASE[v]]=0.17*srate;
+  );
+  STUT_REMAIN_BASE[v]-=1;
+  STUT_AGE_BASE[v]+=1;
+);
+function stutter_black_slot(note) local(order,found,degree,n) (
+  found=-1;
+  order=0;n=skip_active_count();
+  loop(n,
+    degree=order%7;
+    degree!=2 && degree!=6 && note==NOTE_BASE[order]+1 ? found=skip_order_to_slot(order);
+    order+=1;
+  );
+  found;
+);
+function stutter_dispatch_note_on(note,vel,ch) local(order,found,st,n) (
+  found=-1;
+  order=0;n=skip_active_count();
+  loop(n,
+    NOTE_BASE[order]==note ? found=skip_order_to_slot(order);
+    order+=1;
+  );
+  found>=0 ? (
+    STUT_SHIFT_KEY_BASE[ch]>0.5 || STUT_SHIFT_CC_BASE[ch]>0.5 ?
+      start_stutter(found,vel,note,ch) : start_slice(found,vel,note,ch);
+  ) : (
+    st=stutter_black_slot(note);
+    st>=0 ? (start_stutter(st,vel,note,ch);found=st;);
+  );
+  slider243>=0.5 && found>=0 ? atomic_set(midi_follow_request,found+1);
+);
+function stutter_gui_rate_change(dir) local(j,old,newval) (
+  dir!=0 ? (
+    old=STUT_RATE_BASE[selected];
+    newval=max(0,min(2,floor(old+dir)));
+    newval!=old ? (
+      ui_edit_all>=0.5 ? (
+        j=0;
+        loop(slider1,STUT_RATE_BASE[j]=newval;j+=1;);
+      ) : STUT_RATE_BASE[selected]=newval;
+      // Manual GUI editing resumes the stored per-slice rates until the next
+      // CC1 message. The controller override is transient, not serialized.
+      j=0;
+      loop(16,STUT_MOD_BASE[j]=-1;j+=1;);
+      history_push();
+    );
+  );
+);

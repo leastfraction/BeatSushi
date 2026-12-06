@@ -1,0 +1,21 @@
+// ---- misc invariants ----
+ui_theme=5; chk(1, ui_theme_neutral()==1);
+ui_theme=6; chk(2, ui_theme_neutral()==1);
+ui_theme=4; chk(3, ui_theme_neutral()==0);
+ui_theme=0; chk(4, ui_theme_neutral()==0);
+// notices: ui_note stamps the time and sets the code
+ui_note(12); chk(5, ui_notice==12 && ui_notice_time>0);
+ui_note(0);  chk(6, ui_notice==0);
+chk(7, UI_THEME_COUNT==7 && BS_FORMAT==1 && BS_MAGIC<16777216);
+// snapshot layout fits the stride and the fields do not overlap
+chk(8, SNAP_SKIP+32<=SNAP_STRIDE && SNAP_STUT+32<=SNAP_SKIP && SNAP_BOUND+33<=SNAP_GAIN);
+// reset_slice_controls uses the single default fade constant
+reset_slice_controls();
+chk(9, FADE_IN_BASE[0]==DEFAULT_FADE_MS && FADE_OUT_BASE[31]==DEFAULT_FADE_MS);
+// history round trip carries the skip flags
+slider1=8; prev_count=8; reset_even(); SKIP_BASE[3]=1; history_clear(); history_push();
+SKIP_BASE[3]=0; SKIP_BASE[4]=1; history_push();
+history_undo();
+chk(10, SKIP_BASE[3]==1 && SKIP_BASE[4]==0);
+history_redo();
+chk(11, SKIP_BASE[3]==0 && SKIP_BASE[4]==1);

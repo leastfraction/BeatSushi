@@ -1,0 +1,716 @@
+{
+  "names": [
+    "btn_browse_wav__normal",
+    "btn_browse_wav__hover",
+    "btn_browse_wav__pressed",
+    "btn_browse_wav__disabled",
+    "btn_export__normal",
+    "btn_export__hover",
+    "btn_export__pressed",
+    "btn_export__disabled",
+    "btn_undo__normal",
+    "btn_undo__hover",
+    "btn_undo__pressed",
+    "btn_undo__disabled",
+    "btn_redo__normal",
+    "btn_redo__hover",
+    "btn_redo__pressed",
+    "btn_redo__disabled",
+    "btn_reset_even__normal",
+    "btn_reset_even__hover",
+    "btn_reset_even__pressed",
+    "btn_reset_even__disabled",
+    "btn_fit_all__normal",
+    "btn_fit_all__hover",
+    "btn_fit_all__pressed",
+    "btn_fit_all__disabled",
+    "ctl_snap_zero__off",
+    "ctl_snap_zero__on",
+    "ctl_midi_follow__off",
+    "ctl_midi_follow__on",
+    "ctl_edit_all__off",
+    "ctl_edit_all__on",
+    "ctl_slice_reverse__off",
+    "ctl_slice_reverse__on",
+    "ctl_bit_reduction__off",
+    "ctl_bit_reduction__on",
+    "ctl_rate_reduction__off",
+    "ctl_rate_reduction__on",
+    "ctl_limiter__off",
+    "ctl_limiter__on_idle",
+    "ctl_limiter__on_hot",
+    "ctl_slice_playback__1shot",
+    "ctl_slice_playback__gate",
+    "ctl_ir_enable__on",
+    "ctl_ir_enable__bypass",
+    "ctl_increments__base_no_value",
+    "ctl_bit_depth__base_no_value",
+    "ctl_sample_rate__base_no_value",
+    "ctl_slice_fade_in__base_no_value",
+    "ctl_slice_fade_in__off",
+    "ctl_slice_fade_in__thumb_only",
+    "ctl_slice_fade_out__base_no_value",
+    "ctl_slice_fade_out__off",
+    "ctl_slice_fade_out__thumb_only",
+    "ctl_stut__base_no_value",
+    "btn_clear__normal",
+    "btn_clear__hover",
+    "btn_clear__pressed",
+    "btn_clear__disabled",
+    "ctl_input_mode__base_no_value",
+    "ctl_input_thr__base_no_value",
+    "ctl_input_rec__idle",
+    "ctl_input_rec__arm",
+    "ctl_input_rec__rec",
+    "ctl_input_rec__wait",
+    "ctl_input_rec__stop",
+    "ctl_input_rec__arming",
+    "btn_input_cancel__normal",
+    "btn_input_cancel__hover",
+    "btn_input_cancel__pressed",
+    "btn_input_cancel__disabled",
+    "ctl_slot__empty",
+    "ctl_slot__saved",
+    "ctl_slot__active",
+    "ctl_merge_minus__normal",
+    "ctl_merge_minus__hover",
+    "ctl_eye_open__normal",
+    "ctl_eye_open__hover",
+    "ctl_eye_closed__normal",
+    "ctl_eye_closed__hover"
+  ],
+  "placements": {
+    "btn_browse_wav__normal": {
+      "id": 0,
+      "page": 0,
+      "sx": 4,
+      "sy": 4,
+      "sw": 206,
+      "sh": 56
+    },
+    "btn_browse_wav__hover": {
+      "id": 1,
+      "page": 0,
+      "sx": 214,
+      "sy": 4,
+      "sw": 206,
+      "sh": 56
+    },
+    "btn_browse_wav__pressed": {
+      "id": 2,
+      "page": 0,
+      "sx": 424,
+      "sy": 4,
+      "sw": 206,
+      "sh": 56
+    },
+    "btn_browse_wav__disabled": {
+      "id": 3,
+      "page": 0,
+      "sx": 634,
+      "sy": 4,
+      "sw": 206,
+      "sh": 56
+    },
+    "btn_export__normal": {
+      "id": 4,
+      "page": 0,
+      "sx": 844,
+      "sy": 4,
+      "sw": 174,
+      "sh": 56
+    },
+    "btn_export__hover": {
+      "id": 5,
+      "page": 0,
+      "sx": 1022,
+      "sy": 4,
+      "sw": 174,
+      "sh": 56
+    },
+    "btn_export__pressed": {
+      "id": 6,
+      "page": 0,
+      "sx": 1200,
+      "sy": 4,
+      "sw": 174,
+      "sh": 56
+    },
+    "btn_export__disabled": {
+      "id": 7,
+      "page": 0,
+      "sx": 1378,
+      "sy": 4,
+      "sw": 174,
+      "sh": 56
+    },
+    "btn_undo__normal": {
+      "id": 8,
+      "page": 0,
+      "sx": 1556,
+      "sy": 4,
+      "sw": 118,
+      "sh": 56
+    },
+    "btn_undo__hover": {
+      "id": 9,
+      "page": 0,
+      "sx": 1678,
+      "sy": 4,
+      "sw": 118,
+      "sh": 56
+    },
+    "btn_undo__pressed": {
+      "id": 10,
+      "page": 0,
+      "sx": 1800,
+      "sy": 4,
+      "sw": 118,
+      "sh": 56
+    },
+    "btn_undo__disabled": {
+      "id": 11,
+      "page": 0,
+      "sx": 1922,
+      "sy": 4,
+      "sw": 118,
+      "sh": 56
+    },
+    "btn_redo__normal": {
+      "id": 12,
+      "page": 0,
+      "sx": 4,
+      "sy": 64,
+      "sw": 118,
+      "sh": 56
+    },
+    "btn_redo__hover": {
+      "id": 13,
+      "page": 0,
+      "sx": 126,
+      "sy": 64,
+      "sw": 118,
+      "sh": 56
+    },
+    "btn_redo__pressed": {
+      "id": 14,
+      "page": 0,
+      "sx": 248,
+      "sy": 64,
+      "sw": 118,
+      "sh": 56
+    },
+    "btn_redo__disabled": {
+      "id": 15,
+      "page": 0,
+      "sx": 370,
+      "sy": 64,
+      "sw": 118,
+      "sh": 56
+    },
+    "btn_reset_even__normal": {
+      "id": 16,
+      "page": 0,
+      "sx": 492,
+      "sy": 64,
+      "sw": 182,
+      "sh": 52
+    },
+    "btn_reset_even__hover": {
+      "id": 17,
+      "page": 0,
+      "sx": 678,
+      "sy": 64,
+      "sw": 182,
+      "sh": 52
+    },
+    "btn_reset_even__pressed": {
+      "id": 18,
+      "page": 0,
+      "sx": 864,
+      "sy": 64,
+      "sw": 182,
+      "sh": 52
+    },
+    "btn_reset_even__disabled": {
+      "id": 19,
+      "page": 0,
+      "sx": 1050,
+      "sy": 64,
+      "sw": 182,
+      "sh": 52
+    },
+    "btn_fit_all__normal": {
+      "id": 20,
+      "page": 0,
+      "sx": 1236,
+      "sy": 64,
+      "sw": 130,
+      "sh": 52
+    },
+    "btn_fit_all__hover": {
+      "id": 21,
+      "page": 0,
+      "sx": 1370,
+      "sy": 64,
+      "sw": 130,
+      "sh": 52
+    },
+    "btn_fit_all__pressed": {
+      "id": 22,
+      "page": 0,
+      "sx": 1504,
+      "sy": 64,
+      "sw": 130,
+      "sh": 52
+    },
+    "btn_fit_all__disabled": {
+      "id": 23,
+      "page": 0,
+      "sx": 1638,
+      "sy": 64,
+      "sw": 130,
+      "sh": 52
+    },
+    "ctl_snap_zero__off": {
+      "id": 24,
+      "page": 0,
+      "sx": 1772,
+      "sy": 64,
+      "sw": 182,
+      "sh": 52
+    },
+    "ctl_snap_zero__on": {
+      "id": 25,
+      "page": 0,
+      "sx": 4,
+      "sy": 124,
+      "sw": 182,
+      "sh": 52
+    },
+    "ctl_midi_follow__off": {
+      "id": 26,
+      "page": 0,
+      "sx": 190,
+      "sy": 124,
+      "sw": 214,
+      "sh": 44
+    },
+    "ctl_midi_follow__on": {
+      "id": 27,
+      "page": 0,
+      "sx": 408,
+      "sy": 124,
+      "sw": 214,
+      "sh": 44
+    },
+    "ctl_edit_all__off": {
+      "id": 28,
+      "page": 0,
+      "sx": 626,
+      "sy": 124,
+      "sw": 166,
+      "sh": 44
+    },
+    "ctl_edit_all__on": {
+      "id": 29,
+      "page": 0,
+      "sx": 796,
+      "sy": 124,
+      "sw": 166,
+      "sh": 44
+    },
+    "ctl_slice_reverse__off": {
+      "id": 30,
+      "page": 0,
+      "sx": 966,
+      "sy": 124,
+      "sw": 278,
+      "sh": 52
+    },
+    "ctl_slice_reverse__on": {
+      "id": 31,
+      "page": 0,
+      "sx": 1248,
+      "sy": 124,
+      "sw": 278,
+      "sh": 52
+    },
+    "ctl_bit_reduction__off": {
+      "id": 32,
+      "page": 0,
+      "sx": 1530,
+      "sy": 124,
+      "sw": 134,
+      "sh": 52
+    },
+    "ctl_bit_reduction__on": {
+      "id": 33,
+      "page": 0,
+      "sx": 1668,
+      "sy": 124,
+      "sw": 134,
+      "sh": 52
+    },
+    "ctl_rate_reduction__off": {
+      "id": 34,
+      "page": 0,
+      "sx": 1806,
+      "sy": 124,
+      "sw": 134,
+      "sh": 52
+    },
+    "ctl_rate_reduction__on": {
+      "id": 35,
+      "page": 0,
+      "sx": 4,
+      "sy": 180,
+      "sw": 134,
+      "sh": 52
+    },
+    "ctl_limiter__off": {
+      "id": 36,
+      "page": 0,
+      "sx": 142,
+      "sy": 180,
+      "sw": 158,
+      "sh": 52
+    },
+    "ctl_limiter__on_idle": {
+      "id": 37,
+      "page": 0,
+      "sx": 304,
+      "sy": 180,
+      "sw": 158,
+      "sh": 52
+    },
+    "ctl_limiter__on_hot": {
+      "id": 38,
+      "page": 0,
+      "sx": 466,
+      "sy": 180,
+      "sw": 158,
+      "sh": 52
+    },
+    "ctl_slice_playback__1shot": {
+      "id": 39,
+      "page": 0,
+      "sx": 628,
+      "sy": 180,
+      "sw": 278,
+      "sh": 52
+    },
+    "ctl_slice_playback__gate": {
+      "id": 40,
+      "page": 0,
+      "sx": 910,
+      "sy": 180,
+      "sw": 278,
+      "sh": 52
+    },
+    "ctl_ir_enable__on": {
+      "id": 41,
+      "page": 0,
+      "sx": 1192,
+      "sy": 180,
+      "sw": 222,
+      "sh": 44
+    },
+    "ctl_ir_enable__bypass": {
+      "id": 42,
+      "page": 0,
+      "sx": 1418,
+      "sy": 180,
+      "sw": 222,
+      "sh": 44
+    },
+    "ctl_increments__base_no_value": {
+      "id": 43,
+      "page": 0,
+      "sx": 1644,
+      "sy": 180,
+      "sw": 284,
+      "sh": 51
+    },
+    "ctl_bit_depth__base_no_value": {
+      "id": 44,
+      "page": 0,
+      "sx": 4,
+      "sy": 236,
+      "sw": 213,
+      "sh": 51
+    },
+    "ctl_sample_rate__base_no_value": {
+      "id": 45,
+      "page": 0,
+      "sx": 221,
+      "sy": 236,
+      "sw": 213,
+      "sh": 51
+    },
+    "ctl_slice_fade_in__base_no_value": {
+      "id": 46,
+      "page": 0,
+      "sx": 438,
+      "sy": 236,
+      "sw": 538,
+      "sh": 44
+    },
+    "ctl_slice_fade_in__off": {
+      "id": 47,
+      "page": 0,
+      "sx": 980,
+      "sy": 236,
+      "sw": 666,
+      "sh": 44
+    },
+    "ctl_slice_fade_in__thumb_only": {
+      "id": 48,
+      "page": 0,
+      "sx": 1650,
+      "sy": 236,
+      "sw": 23,
+      "sh": 39
+    },
+    "ctl_slice_fade_out__base_no_value": {
+      "id": 49,
+      "page": 0,
+      "sx": 4,
+      "sy": 291,
+      "sw": 538,
+      "sh": 44
+    },
+    "ctl_slice_fade_out__off": {
+      "id": 50,
+      "page": 0,
+      "sx": 546,
+      "sy": 291,
+      "sw": 666,
+      "sh": 44
+    },
+    "ctl_slice_fade_out__thumb_only": {
+      "id": 51,
+      "page": 0,
+      "sx": 1216,
+      "sy": 291,
+      "sw": 23,
+      "sh": 39
+    },
+    "ctl_stut__base_no_value": {
+      "id": 52,
+      "page": 0,
+      "sx": 4,
+      "sy": 343,
+      "sw": 278,
+      "sh": 44
+    },
+    "btn_clear__normal": {
+      "id": 53,
+      "page": 0,
+      "sx": 286,
+      "sy": 343,
+      "sw": 102,
+      "sh": 40
+    },
+    "btn_clear__hover": {
+      "id": 54,
+      "page": 0,
+      "sx": 392,
+      "sy": 343,
+      "sw": 102,
+      "sh": 40
+    },
+    "btn_clear__pressed": {
+      "id": 55,
+      "page": 0,
+      "sx": 498,
+      "sy": 343,
+      "sw": 102,
+      "sh": 40
+    },
+    "btn_clear__disabled": {
+      "id": 56,
+      "page": 0,
+      "sx": 604,
+      "sy": 343,
+      "sw": 102,
+      "sh": 40
+    },
+    "ctl_input_mode__base_no_value": {
+      "id": 57,
+      "page": 0,
+      "sx": 710,
+      "sy": 343,
+      "sw": 194,
+      "sh": 46
+    },
+    "ctl_input_thr__base_no_value": {
+      "id": 58,
+      "page": 0,
+      "sx": 908,
+      "sy": 343,
+      "sw": 190,
+      "sh": 46
+    },
+    "ctl_input_rec__idle": {
+      "id": 59,
+      "page": 0,
+      "sx": 1102,
+      "sy": 343,
+      "sw": 124,
+      "sh": 46
+    },
+    "ctl_input_rec__arm": {
+      "id": 60,
+      "page": 0,
+      "sx": 1230,
+      "sy": 343,
+      "sw": 124,
+      "sh": 46
+    },
+    "ctl_input_rec__rec": {
+      "id": 61,
+      "page": 0,
+      "sx": 1358,
+      "sy": 343,
+      "sw": 124,
+      "sh": 46
+    },
+    "ctl_input_rec__wait": {
+      "id": 62,
+      "page": 0,
+      "sx": 1486,
+      "sy": 343,
+      "sw": 124,
+      "sh": 46
+    },
+    "ctl_input_rec__stop": {
+      "id": 63,
+      "page": 0,
+      "sx": 1614,
+      "sy": 343,
+      "sw": 124,
+      "sh": 46
+    },
+    "ctl_input_rec__arming": {
+      "id": 64,
+      "page": 0,
+      "sx": 1742,
+      "sy": 343,
+      "sw": 124,
+      "sh": 46
+    },
+    "btn_input_cancel__normal": {
+      "id": 65,
+      "page": 0,
+      "sx": 1870,
+      "sy": 343,
+      "sw": 104,
+      "sh": 46
+    },
+    "btn_input_cancel__hover": {
+      "id": 66,
+      "page": 0,
+      "sx": 4,
+      "sy": 393,
+      "sw": 104,
+      "sh": 46
+    },
+    "btn_input_cancel__pressed": {
+      "id": 67,
+      "page": 0,
+      "sx": 112,
+      "sy": 393,
+      "sw": 104,
+      "sh": 46
+    },
+    "btn_input_cancel__disabled": {
+      "id": 68,
+      "page": 0,
+      "sx": 220,
+      "sy": 393,
+      "sw": 104,
+      "sh": 46
+    },
+    "ctl_slot__empty": {
+      "id": 69,
+      "page": 0,
+      "sx": 328,
+      "sy": 393,
+      "sw": 54,
+      "sh": 52
+    },
+    "ctl_slot__saved": {
+      "id": 70,
+      "page": 0,
+      "sx": 386,
+      "sy": 393,
+      "sw": 54,
+      "sh": 52
+    },
+    "ctl_slot__active": {
+      "id": 71,
+      "page": 0,
+      "sx": 444,
+      "sy": 393,
+      "sw": 54,
+      "sh": 52
+    },
+    "ctl_merge_minus__normal": {
+      "id": 72,
+      "page": 0,
+      "sx": 502,
+      "sy": 393,
+      "sw": 36,
+      "sh": 36
+    },
+    "ctl_merge_minus__hover": {
+      "id": 73,
+      "page": 0,
+      "sx": 542,
+      "sy": 393,
+      "sw": 36,
+      "sh": 36
+    },
+    "ctl_eye_open__normal": {
+      "id": 74,
+      "page": 0,
+      "sx": 582,
+      "sy": 393,
+      "sw": 62,
+      "sh": 60
+    },
+    "ctl_eye_open__hover": {
+      "id": 75,
+      "page": 0,
+      "sx": 648,
+      "sy": 393,
+      "sw": 62,
+      "sh": 60
+    },
+    "ctl_eye_closed__normal": {
+      "id": 76,
+      "page": 0,
+      "sx": 714,
+      "sy": 393,
+      "sw": 62,
+      "sh": 60
+    },
+    "ctl_eye_closed__hover": {
+      "id": 77,
+      "page": 0,
+      "sx": 780,
+      "sy": 393,
+      "sw": 62,
+      "sh": 60
+    }
+  },
+  "themes": [
+    "Vice",
+    "Dusk"
+  ],
+  "atlas_size": 2048,
+  "atlas_height": 457,
+  "scale": 2,
+  "note": "Ids 0-51 match v4.5.1 controls_atlas_manifest.json exactly (names, sx/sy/sw/sh) so UI_ATLAS_META_BASE is drop-in compatible. Ids 52+ are new shared chrome for controls that v4.5.1 still draws in EEL2."
+}

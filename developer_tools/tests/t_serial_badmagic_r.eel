@@ -1,0 +1,3 @@
+// Unknown / foreign data: nothing may change.
+sample_slots=0; sample_frames=0; slider1=6; prev_count=6; reset_even(); selected=2;
+ui_theme=3; ui_snap=1; rec_mode=2; GAIN_BASE[1]=0.9; SKIP_BASE[1]=0;

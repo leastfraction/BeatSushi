@@ -1,0 +1,2526 @@
+desc:BeatSushi - Creative Sampler v4.6.1
+tags:instrument sampler breakbeat drum
+options:gmem=BeatSushiBridge want_all_kb maxmem=22000000 gfx_hz=45 gfx_idle
+in_pin:Record Input L
+in_pin:Record Input R
+out_pin:Slice 01 L
+out_pin:Slice 01 R
+out_pin:Slice 02 L
+out_pin:Slice 02 R
+out_pin:Slice 03 L
+out_pin:Slice 03 R
+out_pin:Slice 04 L
+out_pin:Slice 04 R
+out_pin:Slice 05 L
+out_pin:Slice 05 R
+out_pin:Slice 06 L
+out_pin:Slice 06 R
+out_pin:Slice 07 L
+out_pin:Slice 07 R
+out_pin:Slice 08 L
+out_pin:Slice 08 R
+out_pin:Slice 09 L
+out_pin:Slice 09 R
+out_pin:Slice 10 L
+out_pin:Slice 10 R
+out_pin:Slice 11 L
+out_pin:Slice 11 R
+out_pin:Slice 12 L
+out_pin:Slice 12 R
+out_pin:Slice 13 L
+out_pin:Slice 13 R
+out_pin:Slice 14 L
+out_pin:Slice 14 R
+out_pin:Slice 15 L
+out_pin:Slice 15 R
+out_pin:Slice 16 L
+out_pin:Slice 16 R
+out_pin:Slice 17 L
+out_pin:Slice 17 R
+out_pin:Slice 18 L
+out_pin:Slice 18 R
+out_pin:Slice 19 L
+out_pin:Slice 19 R
+out_pin:Slice 20 L
+out_pin:Slice 20 R
+out_pin:Slice 21 L
+out_pin:Slice 21 R
+out_pin:Slice 22 L
+out_pin:Slice 22 R
+out_pin:Slice 23 L
+out_pin:Slice 23 R
+out_pin:Slice 24 L
+out_pin:Slice 24 R
+out_pin:Slice 25 L
+out_pin:Slice 25 R
+out_pin:Slice 26 L
+out_pin:Slice 26 R
+out_pin:Slice 27 L
+out_pin:Slice 27 R
+out_pin:Slice 28 L
+out_pin:Slice 28 R
+out_pin:Slice 29 L
+out_pin:Slice 29 R
+out_pin:Slice 30 L
+out_pin:Slice 30 R
+out_pin:Slice 31 L
+out_pin:Slice 31 R
+out_pin:Slice 32 L
+out_pin:Slice 32 R
+
+filename:0,BeatSushi_assets/theme0_unlocked.png
+filename:1,BeatSushi_assets/theme0_locked.png
+filename:2,BeatSushi_assets/theme0_shirt.png
+filename:3,BeatSushi_assets/theme1_unlocked.png
+filename:4,BeatSushi_assets/theme1_locked.png
+filename:5,BeatSushi_assets/theme1_shirt.png
+filename:6,BeatSushi_assets/theme2_unlocked.png
+filename:7,BeatSushi_assets/theme2_locked.png
+filename:8,BeatSushi_assets/theme2_shirt.png
+filename:9,BeatSushi_assets/theme3_unlocked.png
+filename:10,BeatSushi_assets/theme3_locked.png
+filename:11,BeatSushi_assets/theme3_shirt.png
+filename:12,BeatSushi_assets/theme4_unlocked.png
+filename:13,BeatSushi_assets/theme4_locked.png
+filename:14,BeatSushi_assets/theme4_shirt.png
+filename:15,BeatSushi_assets/controls_0_0.png
+filename:16,BeatSushi_assets/controls_1_0.png
+filename:17,BeatSushi_assets/controls_2_0.png
+filename:18,BeatSushi_assets/controls_3_0.png
+filename:19,BeatSushi_assets/controls_4_0.png
+// Neutral-gray themes: Vice (5) and Dusk (6) share one control atlas, one icon
+// set and two knob filmstrips; each has its own chassis plate. Slots 0-19 are
+// the five classic themes (ui_atlas slot = 15+theme for those).
+filename:20,BeatSushi_assets/controls_neutral_0.png
+filename:21,BeatSushi_assets/icon_neutral_unlocked.png
+filename:22,BeatSushi_assets/icon_neutral_locked.png
+filename:23,BeatSushi_assets/icon_neutral_shirt.png
+filename:24,BeatSushi_assets/bg_vice.png
+filename:25,BeatSushi_assets/knob_neutral_unipolar_65f.png
+filename:26,BeatSushi_assets/knob_neutral_bipolar_65f.png
+filename:27,BeatSushi_assets/bg_dusk.png
+
+// Include libraries are relative to this JSFX file (keep folders together).
+import BeatSushi_lib/bs_convolution.jsfx-inc
+import BeatSushi_lib/bs_voices.jsfx-inc
+import BeatSushi_lib/bs_skip.jsfx-inc
+import BeatSushi_lib/bs_edit.jsfx-inc
+import BeatSushi_lib/bs_stutter.jsfx-inc
+import BeatSushi_lib/bs_output.jsfx-inc
+import BeatSushi_lib/bs_recording.jsfx-inc
+import BeatSushi_lib/bs_ui.jsfx-inc
+
+// Slider 1 is the slice count, 4 the output gain, 5 the edit counter. Sliders
+// 2, 3 and 8 are unused placeholders that keep every other parameter index
+// (and therefore the Lua companion's indices) stable.
+slider1:8<1,32,1>-Increments (slices)
+slider2:0<0,1,1>-Reserved (unused)
+slider3:0<0,1,1>-Reserved (unused)
+slider4:0<-24,12,0.1>-Output gain (dB)
+slider5:0<0,999999,1>-Internal edit counter (undo dirty marker)
+slider6:0<0,1,1{Stereo mix,Separate stereo outputs}>-Output mode
+slider7:12<8,16,1>-Output bit depth
+slider8:0<0,1,1>-Reserved (unused)
+slider9:0<0,1,1{Off,On}>-Bit-depth reduction
+slider10:0<0,1,1{Off,On}>-Sample-rate reduction
+slider11:0<0,100,1>-Output saturation (0-100)
+slider12:0<0,1000000000,1>-Runtime instance ID (Lua target)
+slider13:2<0,8,1{7.5 kHz,12 kHz,15 kHz,26.04 kHz,32 kHz,40 kHz,44.1 kHz,48 kHz,96 kHz}>-Output sample rate preset
+slider14:0<0,1,1{Bypassed,Enabled}>-IR convolution
+slider15:100<0,100,1>-IR mix (%)
+slider16:0<-24,24,0.1>-IR wet trim (dB)
+// Global controls after the 224 per-slice parameters.
+slider241:0<0,1,1{Unlocked,Locked}>-Divider lock
+slider242:0<0,1,1{Off,On}>-Output peak limiter
+slider243:0<0,1,1{Off,On}>-MIDI follows slice selection
+slider244:48<0,127,1>-Stutter Shift modifier key (MIDI note; default C3)
+slider245:64<0,119,1>-Stutter Shift modifier pedal (MIDI CC; default CC64)
+
+// Fixed REAPER automation identities. Hidden from the generic JSFX panel
+// but visible by these names in the REAPER FX parameter/automation list.
+slider17:100<0,200,0.1>-Slice 01 Gain (%)
+slider18:0<-100,100,0.1>-Slice 01 Pan (%)
+slider19:0<-12,12,1>-Slice 01 Pitch (st)
+slider20:0<0,1,1{Forward,Reverse}>-Slice 01 Reverse
+slider21:0<0,1,1{One-Shot,Gate}>-Slice 01 Playback
+slider22:3<0,50,0.1>-Slice 01 Fade In (ms; 0 Off)
+slider23:3<0,50,0.1>-Slice 01 Fade Out (ms; 0 Off)
+slider24:100<0,200,0.1>-Slice 02 Gain (%)
+slider25:0<-100,100,0.1>-Slice 02 Pan (%)
+slider26:0<-12,12,1>-Slice 02 Pitch (st)
+slider27:0<0,1,1{Forward,Reverse}>-Slice 02 Reverse
+slider28:0<0,1,1{One-Shot,Gate}>-Slice 02 Playback
+slider29:3<0,50,0.1>-Slice 02 Fade In (ms; 0 Off)
+slider30:3<0,50,0.1>-Slice 02 Fade Out (ms; 0 Off)
+slider31:100<0,200,0.1>-Slice 03 Gain (%)
+slider32:0<-100,100,0.1>-Slice 03 Pan (%)
+slider33:0<-12,12,1>-Slice 03 Pitch (st)
+slider34:0<0,1,1{Forward,Reverse}>-Slice 03 Reverse
+slider35:0<0,1,1{One-Shot,Gate}>-Slice 03 Playback
+slider36:3<0,50,0.1>-Slice 03 Fade In (ms; 0 Off)
+slider37:3<0,50,0.1>-Slice 03 Fade Out (ms; 0 Off)
+slider38:100<0,200,0.1>-Slice 04 Gain (%)
+slider39:0<-100,100,0.1>-Slice 04 Pan (%)
+slider40:0<-12,12,1>-Slice 04 Pitch (st)
+slider41:0<0,1,1{Forward,Reverse}>-Slice 04 Reverse
+slider42:0<0,1,1{One-Shot,Gate}>-Slice 04 Playback
+slider43:3<0,50,0.1>-Slice 04 Fade In (ms; 0 Off)
+slider44:3<0,50,0.1>-Slice 04 Fade Out (ms; 0 Off)
+slider45:100<0,200,0.1>-Slice 05 Gain (%)
+slider46:0<-100,100,0.1>-Slice 05 Pan (%)
+slider47:0<-12,12,1>-Slice 05 Pitch (st)
+slider48:0<0,1,1{Forward,Reverse}>-Slice 05 Reverse
+slider49:0<0,1,1{One-Shot,Gate}>-Slice 05 Playback
+slider50:3<0,50,0.1>-Slice 05 Fade In (ms; 0 Off)
+slider51:3<0,50,0.1>-Slice 05 Fade Out (ms; 0 Off)
+slider52:100<0,200,0.1>-Slice 06 Gain (%)
+slider53:0<-100,100,0.1>-Slice 06 Pan (%)
+slider54:0<-12,12,1>-Slice 06 Pitch (st)
+slider55:0<0,1,1{Forward,Reverse}>-Slice 06 Reverse
+slider56:0<0,1,1{One-Shot,Gate}>-Slice 06 Playback
+slider57:3<0,50,0.1>-Slice 06 Fade In (ms; 0 Off)
+slider58:3<0,50,0.1>-Slice 06 Fade Out (ms; 0 Off)
+slider59:100<0,200,0.1>-Slice 07 Gain (%)
+slider60:0<-100,100,0.1>-Slice 07 Pan (%)
+slider61:0<-12,12,1>-Slice 07 Pitch (st)
+slider62:0<0,1,1{Forward,Reverse}>-Slice 07 Reverse
+slider63:0<0,1,1{One-Shot,Gate}>-Slice 07 Playback
+slider64:3<0,50,0.1>-Slice 07 Fade In (ms; 0 Off)
+slider65:3<0,50,0.1>-Slice 07 Fade Out (ms; 0 Off)
+slider66:100<0,200,0.1>-Slice 08 Gain (%)
+slider67:0<-100,100,0.1>-Slice 08 Pan (%)
+slider68:0<-12,12,1>-Slice 08 Pitch (st)
+slider69:0<0,1,1{Forward,Reverse}>-Slice 08 Reverse
+slider70:0<0,1,1{One-Shot,Gate}>-Slice 08 Playback
+slider71:3<0,50,0.1>-Slice 08 Fade In (ms; 0 Off)
+slider72:3<0,50,0.1>-Slice 08 Fade Out (ms; 0 Off)
+slider73:100<0,200,0.1>-Slice 09 Gain (%)
+slider74:0<-100,100,0.1>-Slice 09 Pan (%)
+slider75:0<-12,12,1>-Slice 09 Pitch (st)
+slider76:0<0,1,1{Forward,Reverse}>-Slice 09 Reverse
+slider77:0<0,1,1{One-Shot,Gate}>-Slice 09 Playback
+slider78:3<0,50,0.1>-Slice 09 Fade In (ms; 0 Off)
+slider79:3<0,50,0.1>-Slice 09 Fade Out (ms; 0 Off)
+slider80:100<0,200,0.1>-Slice 10 Gain (%)
+slider81:0<-100,100,0.1>-Slice 10 Pan (%)
+slider82:0<-12,12,1>-Slice 10 Pitch (st)
+slider83:0<0,1,1{Forward,Reverse}>-Slice 10 Reverse
+slider84:0<0,1,1{One-Shot,Gate}>-Slice 10 Playback
+slider85:3<0,50,0.1>-Slice 10 Fade In (ms; 0 Off)
+slider86:3<0,50,0.1>-Slice 10 Fade Out (ms; 0 Off)
+slider87:100<0,200,0.1>-Slice 11 Gain (%)
+slider88:0<-100,100,0.1>-Slice 11 Pan (%)
+slider89:0<-12,12,1>-Slice 11 Pitch (st)
+slider90:0<0,1,1{Forward,Reverse}>-Slice 11 Reverse
+slider91:0<0,1,1{One-Shot,Gate}>-Slice 11 Playback
+slider92:3<0,50,0.1>-Slice 11 Fade In (ms; 0 Off)
+slider93:3<0,50,0.1>-Slice 11 Fade Out (ms; 0 Off)
+slider94:100<0,200,0.1>-Slice 12 Gain (%)
+slider95:0<-100,100,0.1>-Slice 12 Pan (%)
+slider96:0<-12,12,1>-Slice 12 Pitch (st)
+slider97:0<0,1,1{Forward,Reverse}>-Slice 12 Reverse
+slider98:0<0,1,1{One-Shot,Gate}>-Slice 12 Playback
+slider99:3<0,50,0.1>-Slice 12 Fade In (ms; 0 Off)
+slider100:3<0,50,0.1>-Slice 12 Fade Out (ms; 0 Off)
+slider101:100<0,200,0.1>-Slice 13 Gain (%)
+slider102:0<-100,100,0.1>-Slice 13 Pan (%)
+slider103:0<-12,12,1>-Slice 13 Pitch (st)
+slider104:0<0,1,1{Forward,Reverse}>-Slice 13 Reverse
+slider105:0<0,1,1{One-Shot,Gate}>-Slice 13 Playback
+slider106:3<0,50,0.1>-Slice 13 Fade In (ms; 0 Off)
+slider107:3<0,50,0.1>-Slice 13 Fade Out (ms; 0 Off)
+slider108:100<0,200,0.1>-Slice 14 Gain (%)
+slider109:0<-100,100,0.1>-Slice 14 Pan (%)
+slider110:0<-12,12,1>-Slice 14 Pitch (st)
+slider111:0<0,1,1{Forward,Reverse}>-Slice 14 Reverse
+slider112:0<0,1,1{One-Shot,Gate}>-Slice 14 Playback
+slider113:3<0,50,0.1>-Slice 14 Fade In (ms; 0 Off)
+slider114:3<0,50,0.1>-Slice 14 Fade Out (ms; 0 Off)
+slider115:100<0,200,0.1>-Slice 15 Gain (%)
+slider116:0<-100,100,0.1>-Slice 15 Pan (%)
+slider117:0<-12,12,1>-Slice 15 Pitch (st)
+slider118:0<0,1,1{Forward,Reverse}>-Slice 15 Reverse
+slider119:0<0,1,1{One-Shot,Gate}>-Slice 15 Playback
+slider120:3<0,50,0.1>-Slice 15 Fade In (ms; 0 Off)
+slider121:3<0,50,0.1>-Slice 15 Fade Out (ms; 0 Off)
+slider122:100<0,200,0.1>-Slice 16 Gain (%)
+slider123:0<-100,100,0.1>-Slice 16 Pan (%)
+slider124:0<-12,12,1>-Slice 16 Pitch (st)
+slider125:0<0,1,1{Forward,Reverse}>-Slice 16 Reverse
+slider126:0<0,1,1{One-Shot,Gate}>-Slice 16 Playback
+slider127:3<0,50,0.1>-Slice 16 Fade In (ms; 0 Off)
+slider128:3<0,50,0.1>-Slice 16 Fade Out (ms; 0 Off)
+slider129:100<0,200,0.1>-Slice 17 Gain (%)
+slider130:0<-100,100,0.1>-Slice 17 Pan (%)
+slider131:0<-12,12,1>-Slice 17 Pitch (st)
+slider132:0<0,1,1{Forward,Reverse}>-Slice 17 Reverse
+slider133:0<0,1,1{One-Shot,Gate}>-Slice 17 Playback
+slider134:3<0,50,0.1>-Slice 17 Fade In (ms; 0 Off)
+slider135:3<0,50,0.1>-Slice 17 Fade Out (ms; 0 Off)
+slider136:100<0,200,0.1>-Slice 18 Gain (%)
+slider137:0<-100,100,0.1>-Slice 18 Pan (%)
+slider138:0<-12,12,1>-Slice 18 Pitch (st)
+slider139:0<0,1,1{Forward,Reverse}>-Slice 18 Reverse
+slider140:0<0,1,1{One-Shot,Gate}>-Slice 18 Playback
+slider141:3<0,50,0.1>-Slice 18 Fade In (ms; 0 Off)
+slider142:3<0,50,0.1>-Slice 18 Fade Out (ms; 0 Off)
+slider143:100<0,200,0.1>-Slice 19 Gain (%)
+slider144:0<-100,100,0.1>-Slice 19 Pan (%)
+slider145:0<-12,12,1>-Slice 19 Pitch (st)
+slider146:0<0,1,1{Forward,Reverse}>-Slice 19 Reverse
+slider147:0<0,1,1{One-Shot,Gate}>-Slice 19 Playback
+slider148:3<0,50,0.1>-Slice 19 Fade In (ms; 0 Off)
+slider149:3<0,50,0.1>-Slice 19 Fade Out (ms; 0 Off)
+slider150:100<0,200,0.1>-Slice 20 Gain (%)
+slider151:0<-100,100,0.1>-Slice 20 Pan (%)
+slider152:0<-12,12,1>-Slice 20 Pitch (st)
+slider153:0<0,1,1{Forward,Reverse}>-Slice 20 Reverse
+slider154:0<0,1,1{One-Shot,Gate}>-Slice 20 Playback
+slider155:3<0,50,0.1>-Slice 20 Fade In (ms; 0 Off)
+slider156:3<0,50,0.1>-Slice 20 Fade Out (ms; 0 Off)
+slider157:100<0,200,0.1>-Slice 21 Gain (%)
+slider158:0<-100,100,0.1>-Slice 21 Pan (%)
+slider159:0<-12,12,1>-Slice 21 Pitch (st)
+slider160:0<0,1,1{Forward,Reverse}>-Slice 21 Reverse
+slider161:0<0,1,1{One-Shot,Gate}>-Slice 21 Playback
+slider162:3<0,50,0.1>-Slice 21 Fade In (ms; 0 Off)
+slider163:3<0,50,0.1>-Slice 21 Fade Out (ms; 0 Off)
+slider164:100<0,200,0.1>-Slice 22 Gain (%)
+slider165:0<-100,100,0.1>-Slice 22 Pan (%)
+slider166:0<-12,12,1>-Slice 22 Pitch (st)
+slider167:0<0,1,1{Forward,Reverse}>-Slice 22 Reverse
+slider168:0<0,1,1{One-Shot,Gate}>-Slice 22 Playback
+slider169:3<0,50,0.1>-Slice 22 Fade In (ms; 0 Off)
+slider170:3<0,50,0.1>-Slice 22 Fade Out (ms; 0 Off)
+slider171:100<0,200,0.1>-Slice 23 Gain (%)
+slider172:0<-100,100,0.1>-Slice 23 Pan (%)
+slider173:0<-12,12,1>-Slice 23 Pitch (st)
+slider174:0<0,1,1{Forward,Reverse}>-Slice 23 Reverse
+slider175:0<0,1,1{One-Shot,Gate}>-Slice 23 Playback
+slider176:3<0,50,0.1>-Slice 23 Fade In (ms; 0 Off)
+slider177:3<0,50,0.1>-Slice 23 Fade Out (ms; 0 Off)
+slider178:100<0,200,0.1>-Slice 24 Gain (%)
+slider179:0<-100,100,0.1>-Slice 24 Pan (%)
+slider180:0<-12,12,1>-Slice 24 Pitch (st)
+slider181:0<0,1,1{Forward,Reverse}>-Slice 24 Reverse
+slider182:0<0,1,1{One-Shot,Gate}>-Slice 24 Playback
+slider183:3<0,50,0.1>-Slice 24 Fade In (ms; 0 Off)
+slider184:3<0,50,0.1>-Slice 24 Fade Out (ms; 0 Off)
+slider185:100<0,200,0.1>-Slice 25 Gain (%)
+slider186:0<-100,100,0.1>-Slice 25 Pan (%)
+slider187:0<-12,12,1>-Slice 25 Pitch (st)
+slider188:0<0,1,1{Forward,Reverse}>-Slice 25 Reverse
+slider189:0<0,1,1{One-Shot,Gate}>-Slice 25 Playback
+slider190:3<0,50,0.1>-Slice 25 Fade In (ms; 0 Off)
+slider191:3<0,50,0.1>-Slice 25 Fade Out (ms; 0 Off)
+slider192:100<0,200,0.1>-Slice 26 Gain (%)
+slider193:0<-100,100,0.1>-Slice 26 Pan (%)
+slider194:0<-12,12,1>-Slice 26 Pitch (st)
+slider195:0<0,1,1{Forward,Reverse}>-Slice 26 Reverse
+slider196:0<0,1,1{One-Shot,Gate}>-Slice 26 Playback
+slider197:3<0,50,0.1>-Slice 26 Fade In (ms; 0 Off)
+slider198:3<0,50,0.1>-Slice 26 Fade Out (ms; 0 Off)
+slider199:100<0,200,0.1>-Slice 27 Gain (%)
+slider200:0<-100,100,0.1>-Slice 27 Pan (%)
+slider201:0<-12,12,1>-Slice 27 Pitch (st)
+slider202:0<0,1,1{Forward,Reverse}>-Slice 27 Reverse
+slider203:0<0,1,1{One-Shot,Gate}>-Slice 27 Playback
+slider204:3<0,50,0.1>-Slice 27 Fade In (ms; 0 Off)
+slider205:3<0,50,0.1>-Slice 27 Fade Out (ms; 0 Off)
+slider206:100<0,200,0.1>-Slice 28 Gain (%)
+slider207:0<-100,100,0.1>-Slice 28 Pan (%)
+slider208:0<-12,12,1>-Slice 28 Pitch (st)
+slider209:0<0,1,1{Forward,Reverse}>-Slice 28 Reverse
+slider210:0<0,1,1{One-Shot,Gate}>-Slice 28 Playback
+slider211:3<0,50,0.1>-Slice 28 Fade In (ms; 0 Off)
+slider212:3<0,50,0.1>-Slice 28 Fade Out (ms; 0 Off)
+slider213:100<0,200,0.1>-Slice 29 Gain (%)
+slider214:0<-100,100,0.1>-Slice 29 Pan (%)
+slider215:0<-12,12,1>-Slice 29 Pitch (st)
+slider216:0<0,1,1{Forward,Reverse}>-Slice 29 Reverse
+slider217:0<0,1,1{One-Shot,Gate}>-Slice 29 Playback
+slider218:3<0,50,0.1>-Slice 29 Fade In (ms; 0 Off)
+slider219:3<0,50,0.1>-Slice 29 Fade Out (ms; 0 Off)
+slider220:100<0,200,0.1>-Slice 30 Gain (%)
+slider221:0<-100,100,0.1>-Slice 30 Pan (%)
+slider222:0<-12,12,1>-Slice 30 Pitch (st)
+slider223:0<0,1,1{Forward,Reverse}>-Slice 30 Reverse
+slider224:0<0,1,1{One-Shot,Gate}>-Slice 30 Playback
+slider225:3<0,50,0.1>-Slice 30 Fade In (ms; 0 Off)
+slider226:3<0,50,0.1>-Slice 30 Fade Out (ms; 0 Off)
+slider227:100<0,200,0.1>-Slice 31 Gain (%)
+slider228:0<-100,100,0.1>-Slice 31 Pan (%)
+slider229:0<-12,12,1>-Slice 31 Pitch (st)
+slider230:0<0,1,1{Forward,Reverse}>-Slice 31 Reverse
+slider231:0<0,1,1{One-Shot,Gate}>-Slice 31 Playback
+slider232:3<0,50,0.1>-Slice 31 Fade In (ms; 0 Off)
+slider233:3<0,50,0.1>-Slice 31 Fade Out (ms; 0 Off)
+slider234:100<0,200,0.1>-Slice 32 Gain (%)
+slider235:0<-100,100,0.1>-Slice 32 Pan (%)
+slider236:0<-12,12,1>-Slice 32 Pitch (st)
+slider237:0<0,1,1{Forward,Reverse}>-Slice 32 Reverse
+slider238:0<0,1,1{One-Shot,Gate}>-Slice 32 Playback
+slider239:3<0,50,0.1>-Slice 32 Fade In (ms; 0 Off)
+slider240:3<0,50,0.1>-Slice 32 Fade Out (ms; 0 Off)
+
+@init
+ext_noinit = 1;
+MAX_SLOTS   = 3600000; // sample storage (floats): 30 s stereo at 60 kHz
+// Two sample banks: newly decoded WAVs are staged off-thread in whichever
+// bank is inactive, then switched atomically at the next @block boundary.
+// This prevents file_mem() from overwriting samples that @sample is reading.
+// @serialize writes the active bank and always restores into bank 0.
+STAGING_SAMPLE_BASE = 18000000;
+MAX_WAV_SECONDS = 30;
+// A stereo 20ms audio-trigger pre-roll is bounded independently of samples.
+REC_PRE_BASE=21940000;
+REC_PRE_MAX_FRAMES=8192; // supports 20ms up to at least 384kHz
+
+PEAK_BASE   = 3600010;
+PEAK_BINS   = 1024;
+NOTE_BASE   = 3601100;
+GAIN_BASE   = 3601200;
+PAN_BASE    = 3601300;
+POS_BASE    = 3601400;
+VEL_BASE    = 3601500;
+ACTIVE_BASE = 3601600;
+BOUND_BASE  = 3601700;
+PITCH_BASE  = 3601800;
+FLASH_BASE  = 3601850;
+REVERSE_BASE= 3601900;
+MODE_BASE   = 3601950; // per-slice: 0 one-shot (default), 1 Gate
+FADE_IN_BASE = 3618100;
+FADE_OUT_BASE= 3618200;
+FADE_IN_LAST_BASE = 3618300;
+FADE_OUT_LAST_BASE= 3618400;
+CURSOR_SEQ_BASE=3617000;
+BUS_L_BASE  = 3617100;
+BUS_R_BASE  = 3617200;
+HOLD_L_BASE = 3617300;
+HOLD_R_BASE = 3617400;
+RATE_PHASE_BASE=3617500;
+LP1_L_BASE = 3617600;
+LP1_R_BASE = 3617700;
+LP2_L_BASE = 3617800;
+LP2_R_BASE = 3617900;
+VOICE_ACTIVE_BASE=3620000;
+VOICE_SLICE_BASE=3620100;
+VOICE_POS_BASE=3620200;
+VOICE_LEN_BASE=3620300;
+VOICE_FIRST_BASE=3620400;
+VOICE_LAST_BASE=3620500;
+VOICE_STEP_BASE=3620600;
+VOICE_VEL_BASE=3620700;
+VOICE_REV_BASE=3620800;
+VOICE_SEQ_BASE=3620900;
+VOICE_HELD_BASE=3621000;    // MIDI gate key ownership, even if audio ended
+VOICE_CHAN_BASE=3621100;    // MIDI channel at note-on
+VOICE_NOTE_BASE=3621200;    // MIDI key at note-on (independent of later edits)
+VOICE_RELEASE_BASE=3621300; // gate release remaining in output samples
+VOICE_PREVIEW_BASE=3621400; // one-off audition pitch independent of stored slice pitch
+EV_CHANNEL_BASE=3622000;   // input MIDI channel for each queued event
+MAX_VOICES=64;
+// Runtime MIDI data; never overlap the voice or sample arrays.
+VOICE_BEND_BASE=3621500;  // latched semitone offset per voice
+EV_TYPE_BASE=3623000;    // 0 off, 1 on, 2 bend, 3 mod, 4 shift-note, 5 shift-CC, 6 reset-CC
+EV_VALUE_BASE=3623600;
+STUT_RATE_BASE=3625000;  // 32 stored rates: 0=1/8, 1=1/16, 2=1/32
+SKIP_BASE=3625100;       // 32 persistent non-destructive skip flags
+STUT_MOD_BASE=3626000;   // 16 per-channel CC1 overrides, -1 = use stored rates
+STUT_SHIFT_KEY_BASE=3626100;
+STUT_SHIFT_CC_BASE=3626200;
+MIDI_BEND_BASE=3626300;
+VOICE_STUTTER_BASE=3626500;
+STUT_REMAIN_BASE=3626600;
+STUT_AGE_BASE=3626700;
+STUT_INTERVAL_BASE=3626800;
+EV_OFFSET   = 3602000;
+EV_INDEX    = 3602600;
+EV_VEL      = 3603200;
+MAX_EVENTS  = 512;
+MAX_SLICES  = 32;
+
+// Short-IR partitioned FFT convolution.
+// Every slice has two separate convolution channels; overlapping voices for a
+// slice are summed BEFORE convolution, without cross-slice tail contamination.
+IR_HOP=256;
+IR_FFT_N=512;
+IR_FFT_STRIDE=1024;             // interleaved complex pairs
+IR_MAX_PARTS=192;               // 192*256/192k = 256 ms of capacity
+IR_MAX_DURATION=0.240;          // seconds, reject longer files
+IR_MAX_RAW_SLOTS=96000;         // raw file values, mono or stereo
+IR_RAW_BASE=3800000;            // retained through @serialize
+IR_HSPEC_BASE=4000000;          // 2 channels * 192 parts * 1024
+IR_XSPEC_BASE=4400000;          // 32 slices * stereo * 192 * 1024
+IR_AGE_BASE=17000000;           // 64 * 192 stale spectrum tags
+IR_INPUT_BASE=17020000;         // 64 * 256
+IR_OUTPUT_BASE=17040000;        // 64 * 256
+IR_DRY_BASE=17060000;           // 64 * 256; dry and wet align at 256-sample delay
+IR_OVERLAP_BASE=17080000;       // 64 * 256
+IR_ACTIVITY_BASE=17100000;      // 64 activity counters
+IR_FFT_BASE=17104896;           // 512 complex bins, aligned to 65536 slots
+IR_SUM_BASE=17106944;           // inverse FFT workspace, aligned within boundary
+
+
+// 64 undo snapshots (local; not included in saved project files) and five
+// persistent Slice State Slots share ONE snapshot layout (SNAP_* offsets).
+// History ends before 3.745m; the slot bank ends before 3.752m.
+SNAP_COUNT=0;      // slice count
+SNAP_SELECTED=1;   // selected slice
+SNAP_LOCK=2;       // divider lock flag
+SNAP_VALID=3;      // occupied marker (history and states)
+SNAP_BOUND=4;      // 33 boundaries
+SNAP_GAIN=37;SNAP_PAN=69;SNAP_PITCH=101;SNAP_REVERSE=133;SNAP_MODE=165;
+SNAP_FADE_IN=197;SNAP_FADE_OUT=229;SNAP_FADE_IN_LAST=261;SNAP_FADE_OUT_LAST=293;
+SNAP_STUT=325;SNAP_SKIP=357;   // 32 values each
+SNAP_STRIDE=389;
+HIST_BASE=3720000;
+HIST_STRIDE=SNAP_STRIDE;
+HIST_MAX=64;
+STATE_COUNT=5;
+STATE_STRIDE=SNAP_STRIDE;
+STATE_BASE=3750000;
+DEFAULT_FADE_MS=3;  // fade in/out default for every new or reset slice
+UI_THEME_COUNT=7;   // 0-4 classic, 5 Vice, 6 Dusk
+// Saved-state header: magic + format number (see @serialize).
+BS_MAGIC=4346709;
+BS_FORMAT=1;
+BRIDGE_CHANNEL=1;   // channel id published to the Lua companion
+// A four-millisecond, bounded output release on configuration swaps.
+STATE_LAST_AUDIO_BASE=3752500; // 64 final-channel samples
+STATE_RELEASE_BASE=3752600;    // 64 frozen samples to ramp down
+
+
+// Lookahead limiter runtime only: independent stereo-linked buses.
+// All memory below 21.9m; active WAV staging bank ends at 21.6m.
+LIM_RING=1024; // power-of-two ring, enough for 1.5ms up to 384kHz
+LIM_AUDIO_BASE=21700000;  // 32 * 1024 * 2 stereo samples
+LIM_QINDEX_BASE=21770000; // 32 * 1024 timestamp entries
+LIM_QPEAK_BASE=21810000;  // 32 * 1024 window-peak entries
+LIM_HEAD_BASE=21850000;
+LIM_TAIL_BASE=21850100;
+LIM_GAIN_BASE=21850200;  // release-smoothed target gain per bus
+LIM_SUM_BASE=21850300;   // running sum of the attack-smoothing window
+LIM_RED_BASE=21850400;   // count of reduced entries in that window
+LIM_WANT_BASE=21860000;  // 32 * 1024 gain ring for the attack smoothing
+
+
+// Shared bridge with the companion Lua script:
+// 0-2050 = WAV path; 2100/2101 = browse command; 2103 = Lua heartbeat.
+// 3120/3121/3122 = JSFX->Lua command seq/channel/type
+// (1 export, 2 routes, 3 render raw slice, 4 render with slice parameters).
+// 3124 = zero-based slice index for timeline rendering.
+// 3100/3101 = Lua->JSFX snapshot request seq/channel;
+// 3102/3104 = reply seq/status; 3105 = release seq.
+// 3130/3131/3132 = Lua->JSFX key-map request seq/token, JSFX reply seq;
+// 3135..3166 = MIDI key per slot (-1 = skipped / unused).
+// 3200.. = snapshot metadata; 3440..3445 = chunk request/reply;
+// 3500.. = audio data; chunk size max 32768 floats.
+
+// Convolution history exists only in runtime memory. Never save FFT buffers.
+// Ring-spectrum age tags prevent old content appearing when a slice restarts.
+!init_done ? (
+  init_done = 1;
+  geometry_restore_pending=0;
+  geometry_restored_count=0;
+  sample_slots = 0;
+  active_sample_base=0;
+  pending_new=0;
+  load_gui_pending=0;
+  sample_frames = 0;
+  sample_channels = 0;
+  sample_rate = 0;
+  sample_truncated = 0;
+  ui_theme=5;
+  ui_hide_skipped=0;ui_saved_view_start=0;ui_saved_view_span=1;
+  ui_atlas_ready=0;
+  ui_confirm_wait=0;
+  ui_ir_preview_dirty=1;
+  ir_clear_request=0;
+  // Audio capture controls are not REAPER sliders: they affect input capture,
+  // not a playback/per-slice automation lane.
+  rec_mode=0;            // 0 manual, 1 audio trigger, 2 transport
+  rec_threshold_db=-24;  // trigger input threshold
+  rec_active_mode=0;
+  rec_owner=0;rec_command=0;rec_status=0;rec_access=0;
+  rec_frames=0;rec_commit=0;rec_error=0;rec_skip_current=0;
+  rec_input_callbacks=0;
+  ui_confirm_rec=0;
+
+  ui_right_old=0;
+  ui_snap=1;
+  ui_edit_all=0;
+  ui_view_start=0;
+  ui_view_span=1;
+  preview_pitch=0;
+  selected = 0;
+  preview_request = 0;
+  last_seq = floor(gmem[0]);
+  // A stale shared-memory heartbeat must not be treated as a live companion
+  // when BeatSushi is first instantiated or an FX window is reopened.
+  last_heartbeat = floor(gmem[2103]);
+  bridge_last_beat_time = -10000;
+  ui_bridge_warn_until = 0;
+  #sample_name = "";
+  reset_stutter_midi();
+  reset_slice_controls();
+  sync_all_to_host();
+  reset_even();
+  all_voices_off();
+  reset_output_effects();
+  reset_limiter();
+  ir_frames=0;
+  ir_channels=0;
+  ir_sample_rate=0;
+  ir_ready=0;
+  ir_rebuild=0;
+  ir_built_rate=0;
+  ir_error=0;
+  #ir_name="";
+  reset_ir_engine();
+  history_clear();
+  slice_state_clear();
+  snapshot_release_request=0;
+  state_release_total=0;
+  state_release_remaining=0;
+  state_output_count=2;
+  state_release_i=0;
+  loop(64,
+    (STATE_LAST_AUDIO_BASE+state_release_i)[0]=0;
+    (STATE_RELEASE_BASE+state_release_i)[0]=0;
+    state_release_i+=1;
+  );
+);
+
+idx = 0;
+loop(MAX_SLICES,
+  octave = floor(idx/7);
+  degree = idx%7;
+  semi = degree == 0 ? 0 : degree == 1 ? 2 : degree == 2 ? 4 :
+         degree == 3 ? 5 : degree == 4 ? 7 : degree == 5 ? 9 : 11;
+  NOTE_BASE[idx] = 60 + octave*12 + semi;
+  idx += 1;
+);
+prev_count = floor(slider1);
+runtime_token=0; // Allocate a new token in @gfx; never store in preset state.
+
+@slider
+try_sync_from_host();
+slider1 = floor(max(1,min(MAX_SLICES,slider1)));
+selected = max(0,min(slider1-1,selected));
+// @serialize may run before or after REAPER calls @slider while restoring a
+// project. Its saved geometry must win over the temporary slider defaults.
+// Restore is not a user editing operation, even when Divider Lock is ON.
+geometry_restore_pending ? (
+  geometry_restore_pending=0;
+  slider1=geometry_restored_count;
+  prev_count=slider1;
+  sliderchange(slider1);
+) : host_count_check();
+output_mult = 10^(slider4/20);
+slider7=max(8,min(16,floor(slider7)));
+// slider13 is the user-facing dropdown, with exactly nine fixed rates.
+slider13=floor(max(0,min(8,slider13)));
+nominal_rate=slider13==0?7500:slider13==1?12000:slider13==2?15000:
+             slider13==3?26040:slider13==4?32000:slider13==5?40000:
+             slider13==6?44100:slider13==7?48000:96000;
+// Above the host rate, the effective rate is the host rate (no reduction).
+target_rate=max(1,min(srate,nominal_rate));
+rate_increment=target_rate/srate;
+rate_active=slider10>=0.5 && target_rate<srate-1;
+bit_active=slider9>=0.5;
+quant_levels=2^(slider7-1);
+// Gentle 2-pole anti-aliasing ahead of sample/hold; deliberately not brickwall.
+filter_alpha=1-exp(-2*$pi*min(0.45,0.42*rate_increment));
+// Gentler quadratic drive response; 0 is exactly unity/no coloration.
+// Avoids the old abrupt jump from slider 0 to 1 and limits maximum grit.
+drive_amount=max(0,min(1,slider11/100));
+drive_gain=6*drive_amount*drive_amount;
+drive_on=slider11>0;
+// Mix is sampled directly in @sample, not cached here: @gfx changes must
+// affect DSP immediately even if REAPER defers another @slider callback.
+ir_trim_mult=10^(slider16/20);
+// The DSP stages are deliberately per slice, before routing or stereo summing.
+
+@block
+// Clear the IR in the audio thread at a block boundary (no partial FFT state
+// changes while @sample is reading convolution buffers). The limiter belongs
+// to Output and deliberately retains its own setting.
+atomic_setifequal(ir_clear_request,1,0)==1 ? (
+  ir_ready=0; ir_rebuild=0; ir_frames=0; ir_channels=0;
+  ir_sample_rate=0; ir_built_rate=0; ir_error=0;
+  #ir_name="";
+  slider14=0; slider15=100; slider16=0;
+  sliderchange(slider14); sliderchange(slider15); sliderchange(slider16);
+  reset_ir_engine();
+  ui_ir_preview_dirty=1;
+);
+// A staged sample is committed only between blocks. The audio thread owns
+// this handoff and clears all old voices before the new bank can be read.
+atomic_setifequal(pending_new,1,0)==1 ? (
+  all_voices_off();
+  reset_output_effects();
+  active_sample_base=prepared_base;
+  sample_slots=prepared_slots;
+  sample_channels=prepared_channels;
+  sample_rate=prepared_rate;
+  sample_frames=sample_slots/sample_channels;
+  sample_truncated=0;
+  atomic_set(load_gui_pending,1); // @gfx resets boundaries and host sliders.
+);
+try_sync_from_host(); // host MIDI/CC/automation follows fixed named slots
+// Finish a slice-count change that @slider deferred because @gfx held the
+// mirror lock at that moment.
+slider_count_recheck ? host_count_check();
+// @gfx can change visible parameters without a subsequent @slider
+// callback. Refresh DSP coefficients on the audio thread at block boundaries.
+// This also handles parameter changes through host automation.
+output_mult=10^(slider4/20);
+ui_audio_bits=max(8,min(16,floor(slider7)));
+ui_audio_rate_idx=max(0,min(8,floor(slider13)));
+nominal_rate=ui_audio_rate_idx==0?7500:ui_audio_rate_idx==1?12000:
+             ui_audio_rate_idx==2?15000:ui_audio_rate_idx==3?26040:
+             ui_audio_rate_idx==4?32000:ui_audio_rate_idx==5?40000:
+             ui_audio_rate_idx==6?44100:ui_audio_rate_idx==7?48000:96000;
+target_rate=max(1,min(srate,nominal_rate));
+rate_increment=target_rate/srate;
+rate_active=slider10>=0.5 && target_rate<srate-1;
+bit_active=slider9>=0.5;
+quant_levels=2^(ui_audio_bits-1);
+filter_alpha=1-exp(-2*$pi*min(0.45,0.42*rate_increment));
+drive_amount=max(0,min(1,slider11/100));
+drive_gain=6*drive_amount*drive_amount;
+drive_on=slider11>0;
+// Pitch automation also updates voices already sounding (not only new hits).
+// Reverse and Gate remain latched on each Note-On to avoid mid-voice jumps.
+v=0;
+loop(MAX_VOICES,
+  VOICE_ACTIVE_BASE[v]>0.5 ? (
+    j=VOICE_SLICE_BASE[v];
+    j>=0 && j<MAX_SLICES && VOICE_PREVIEW_BASE[v]<0.5 ?
+      VOICE_STEP_BASE[v]=sample_rate/srate*2^((PITCH_BASE[j]+VOICE_BEND_BASE[v])/12);
+  );
+  v+=1;
+);
+(ir_frames>0 && ir_built_rate!=srate) ? ir_rebuild=1;
+ir_rebuild ? build_ir_partitions();
+// Do NOT switch the convolution engine off at 0% Mix. Both paths must
+// retain the same 256-sample delay across the entire 0..100% range.
+// Only the explicit IR bypass switch determines whether it is active.
+ir_active=ir_ready && slider14>=0.5;
+// Re-read GUI/automation trim at block boundaries, independent of @slider.
+ir_trim_mult=10^(slider16/20);
+ir_active!=ir_last_active ? (
+  reset_ir_engine();
+  ir_last_active=ir_active;
+);
+// Partitioned FIR has 256 samples of latency when engaged. REAPER compensates.
+// Limiter latency is additive to the already compensated 256-sample IR hop.
+// Reset only on a limiter toggle, output-mode switch or sample-rate change.
+limiter_on=slider242>=0.5;
+limiter_lookahead=max(1,min(LIM_RING-2,floor(srate*0.0015+0.5)));
+limiter_release_coeff=1-exp(-1/max(1,srate*0.050));
+(limiter_on!=limiter_was_on || limiter_last_srate!=srate ||
+ limiter_last_mode!=(slider6>=0.5 ? 1 : 0) ||
+ limiter_last_lookahead!=limiter_lookahead) ? (
+  reset_limiter();
+  limiter_was_on=limiter_on;
+  limiter_last_srate=srate;
+  limiter_last_mode=slider6>=0.5 ? 1 : 0;
+  limiter_last_lookahead=limiter_lookahead;
+);
+pdc_delay=(ir_active ? IR_HOP : 0)+(limiter_on ? limiter_lookahead : 0);
+pdc_bot_ch=0;
+pdc_top_ch=64;
+stop_pending ? (
+  snapshot_release_request>0 ? (
+    state_release_total=max(1,floor(srate*0.004+0.5));
+    state_release_remaining=state_release_total;
+    // Previous sample's active output width, before the new slice count.
+    state_release_count=state_output_count;
+    state_release_i=0;
+    loop(state_release_count,
+      (STATE_RELEASE_BASE+state_release_i)[0]=(STATE_LAST_AUDIO_BASE+state_release_i)[0];
+      state_release_i+=1;
+    );
+    snapshot_release_request=0;
+  );
+  all_voices_off();
+  ir_active ? reset_ir_engine();
+  limiter_on ? reset_limiter();
+  stop_pending = 0;
+);
+event_count = 0;
+while(midirecv(moff,mstatus,mnote,mvelocity)) (
+  midi_type=mstatus&240;
+  midi_on=midi_type==144 && mvelocity>0;
+  midi_off=midi_type==128 || (midi_type==144 && mvelocity==0);
+  midi_channel=mstatus&15;
+  midi_evt_type=-1;
+  midi_evt_value=mvelocity;
+  (midi_on || midi_off) ? (
+    mnote==floor(slider244) ? (
+      midi_evt_type=4;
+      midi_evt_value=midi_on ? 127 : 0;
+    ) : (
+      midi_evt_type=midi_on ? 1 : 0;
+    );
+  ) : midi_type==224 ? (
+    midi_evt_type=2;
+    midi_evt_value=mnote+128*mvelocity;
+  ) : midi_type==176 ? (
+    // Standard panic messages take priority over any custom CC assignment.
+    mnote==120 ? (midi_evt_type=8;) :
+      mnote==123 ? (midi_evt_type=7;) :
+        mnote==121 ? (midi_evt_type=6;) :
+          mnote==1 ? (midi_evt_type=3;) :
+            mnote==floor(slider245) ? (midi_evt_type=5;);
+  );
+  midi_evt_type>=0 && event_count<MAX_EVENTS ? (
+    EV_OFFSET[event_count]=moff;
+    EV_INDEX[event_count]=mnote;
+    EV_VEL[event_count]=midi_on ? mvelocity/127 : 0;
+    EV_CHANNEL_BASE[event_count]=midi_channel;
+    EV_TYPE_BASE[event_count]=midi_evt_type;
+    EV_VALUE_BASE[event_count]=midi_evt_value;
+    event_count+=1;
+  );
+  // Preserve MIDI passthrough for downstream REAPER processing.
+  midisend(moff,mstatus,mnote,mvelocity);
+);
+event_cursor = 0;
+block_cursor = 0;
+
+@sample
+// Capture the incoming stereo signal BEFORE the sampler zeroes/rewrites its
+// output pins. Input monitoring is intentionally OFF to avoid doubling audio.
+rec_capture_input(spl0,spl1);
+while(event_cursor < event_count && EV_OFFSET[event_cursor] <= block_cursor) (
+  midi_ch=EV_CHANNEL_BASE[event_cursor];
+  midi_evt=EV_TYPE_BASE[event_cursor];
+  midi_evt==2 ? (
+    midi_raw=max(0,min(16383,EV_VALUE_BASE[event_cursor]));
+    MIDI_BEND_BASE[midi_ch]=midi_raw<8192 ?
+      (midi_raw-8192)*12/8192 : (midi_raw-8192)*12/8191;
+  ) : midi_evt==3 ? (
+    stutter_set_cc(midi_ch,EV_VALUE_BASE[event_cursor]);
+  ) : midi_evt==4 ? (
+    STUT_SHIFT_KEY_BASE[midi_ch]=EV_VALUE_BASE[event_cursor]>0 ? 1 : 0;
+  ) : midi_evt==5 ? (
+    STUT_SHIFT_CC_BASE[midi_ch]=EV_VALUE_BASE[event_cursor]>=64 ? 1 : 0;
+  ) : midi_evt==6 ? (
+    stutter_reset_channel(midi_ch);
+  ) : midi_evt==7 ? (
+    // CC123: release held Gate/stutter notes on the addressed MIDI channel.
+    // Normal One-Shots continue, just as with ordinary Note-Off.
+    midi_release_channel(midi_ch,0);
+  ) : midi_evt==8 ? (
+    // CC120: immediately stop all voices owned by this MIDI channel.
+    midi_release_channel(midi_ch,1);
+  ) : midi_evt==1 ? (
+    stutter_dispatch_note_on(EV_INDEX[event_cursor],EV_VEL[event_cursor],midi_ch);
+  ) : midi_evt==0 ? (
+    release_held_note(EV_INDEX[event_cursor],midi_ch);
+  );
+  event_cursor+=1;
+);
+preview_request > 0 ? (
+  // Mouse audition is always a one-shot; it has no MIDI Note-Off to pair with.
+  preview_voice=start_slice(preview_request-1,1,-1,-1);
+  preview_voice>=0 ? (
+    VOICE_PREVIEW_BASE[preview_voice]=1;
+    VOICE_STEP_BASE[preview_voice]=sample_rate/srate*2^(preview_pitch/12);
+  );
+  preview_request = 0;
+);
+
+// Zero all outputs and independent per-slice input buses.
+out_ch=0;
+loop(64,spl(out_ch)=0;out_ch+=1;);
+j=0;
+loop(MAX_SLICES,
+  BUS_L_BASE[j]=0;
+  BUS_R_BASE[j]=0;
+  CURSOR_SEQ_BASE[j]=-1;
+  ACTIVE_BASE[j]=0;
+  FLASH_BASE[j]>0 ? FLASH_BASE[j]-=1;
+  j+=1;
+);
+
+// Render voices to independent slice buses. Separate same-slice MIDI retriggers
+// are never cut short except when exceeding the global 64-voice limit.
+sample_frames>0 && sample_rate>0 && !atomic_get(load_gui_pending) ? (
+  v=0;
+  loop(MAX_VOICES,
+    VOICE_ACTIVE_BASE[v]>0.5 ? (
+      VOICE_STUTTER_BASE[v]>=0.5 ? stutter_advance(v);
+      j=VOICE_SLICE_BASE[v];
+      position=VOICE_POS_BASE[v];
+      length=VOICE_LEN_BASE[v];
+      position < length && j>=0 && j<slider1 ? (
+        first_frame=VOICE_FIRST_BASE[v];
+        last_frame=VOICE_LAST_BASE[v];
+        source_frame=VOICE_REV_BASE[v]>=0.5 ? last_frame-1-position : first_frame+position;
+        base_frame=max(first_frame,min(last_frame-1,floor(source_frame)));
+        next_frame=min(last_frame-1,base_frame+1);
+        frac=source_frame-base_frame;
+        offset0=active_sample_base+base_frame*sample_channels;
+        offset1=active_sample_base+next_frame*sample_channels;
+        left_value=offset0[0]*(1-frac)+offset1[0]*frac;
+        sample_channels==2 ? (
+          right_value=(offset0+1)[0]*(1-frac)+(offset1+1)[0]*frac;
+        ) : right_value=left_value;
+        // Two independent, optionally disabled fades, in PLAYBACK direction.
+        // Convert fade milliseconds to source-frame distance at CURRENT rate.
+        fade_in_frames=FADE_IN_BASE[j]*srate/1000*VOICE_STEP_BASE[v];
+        fade_out_frames=FADE_OUT_BASE[j]*srate/1000*VOICE_STEP_BASE[v];
+        // Stutter uses its own 3ms edge treatment, independently of the
+        // ordinary slice Fade In and Fade Out controls.
+        VOICE_STUTTER_BASE[v]>=0.5 ? (
+          fade_in_frames=0;
+          fade_out_frames=0;
+        );
+        fade_sum=fade_in_frames+fade_out_frames;
+        fade_sum>length && fade_sum>0 ? (
+          fade_scale=length/fade_sum;
+          fade_in_frames*=fade_scale;
+          fade_out_frames*=fade_scale;
+        );
+        envelope=1;
+        VOICE_STUTTER_BASE[v]>=0.5 ? (
+          stut_edge=max(1,min(floor(0.003*srate),floor(STUT_INTERVAL_BASE[v]*0.12)));
+          // End early if the source is shorter than a single stutter interval.
+          envelope=min(envelope,max(0,min(1,((length-position)/max(0.00001,VOICE_STEP_BASE[v]))/stut_edge)));
+          envelope=min(envelope,max(0,min(1,STUT_AGE_BASE[v]/stut_edge)));
+          envelope=min(envelope,max(0,min(1,STUT_REMAIN_BASE[v]/stut_edge)));
+        );
+        fade_in_frames>0 ? envelope=min(envelope,max(0,min(1,position/fade_in_frames)));
+        fade_out_frames>0 ? envelope=min(envelope,max(0,min(1,(length-position)/fade_out_frames)));
+        level=envelope*VOICE_VEL_BASE[v]*GAIN_BASE[j];
+        VOICE_RELEASE_BASE[v]>0 ? (
+          level*=VOICE_RELEASE_BASE[v]/max(1,floor(srate*0.004+0.5));
+        );
+        pan=PAN_BASE[j];
+        left_balance=pan>0 ? 1-pan : 1;
+        right_balance=pan<0 ? 1+pan : 1;
+        BUS_L_BASE[j]+=left_value*level*left_balance;
+        BUS_R_BASE[j]+=right_value*level*right_balance;
+        ACTIVE_BASE[j]+=1;
+        VOICE_SEQ_BASE[v]>CURSOR_SEQ_BASE[j] ? (
+          CURSOR_SEQ_BASE[j]=VOICE_SEQ_BASE[v];
+          POS_BASE[j]=position;
+        );
+        VOICE_POS_BASE[v]+=VOICE_STEP_BASE[v];
+        VOICE_RELEASE_BASE[v]>0 ? (
+          VOICE_RELEASE_BASE[v]-=1;
+          VOICE_RELEASE_BASE[v]<=0 ? (
+            VOICE_ACTIVE_BASE[v]=0;
+            VOICE_HELD_BASE[v]=0;
+          );
+        );
+        // Keep ownership of a naturally completed gate note until Note-Off.
+        VOICE_POS_BASE[v]>=length && VOICE_STUTTER_BASE[v]<0.5 ? VOICE_ACTIVE_BASE[v]=0;
+      ) : (
+        // A short sample can finish before the next stutter tick. Retain
+        // its held repeat state instead of silently killing the stutter.
+        VOICE_STUTTER_BASE[v]<0.5 ? VOICE_ACTIVE_BASE[v]=0;
+      );
+    );
+    v+=1;
+  );
+);
+
+// Output-coloration processing per slice. State never crosses slice/output
+// boundaries, even while the routing mode is set to stereo mix.
+// Read the live GUI slider here, so the wet/dry blend cannot become stale.
+ir_wet_mix=max(0,min(1,slider15*0.01));
+ir_dry_gain=1-ir_wet_mix;
+ir_wet_gain=ir_wet_mix*ir_trim_mult;
+j=0;
+loop(slider1,
+  left_value=BUS_L_BASE[j];
+  right_value=BUS_R_BASE[j];
+  rate_active ? (
+    LP1_L_BASE[j]+=filter_alpha*(left_value-LP1_L_BASE[j]);
+    LP1_R_BASE[j]+=filter_alpha*(right_value-LP1_R_BASE[j]);
+    LP2_L_BASE[j]+=filter_alpha*(LP1_L_BASE[j]-LP2_L_BASE[j]);
+    LP2_R_BASE[j]+=filter_alpha*(LP1_R_BASE[j]-LP2_R_BASE[j]);
+    RATE_PHASE_BASE[j]+=rate_increment;
+    RATE_PHASE_BASE[j]>=1 ? (
+      RATE_PHASE_BASE[j]-=floor(RATE_PHASE_BASE[j]);
+      HOLD_L_BASE[j]=LP2_L_BASE[j];
+      HOLD_R_BASE[j]=LP2_R_BASE[j];
+    );
+    left_value=HOLD_L_BASE[j];
+    right_value=HOLD_R_BASE[j];
+  );
+  bit_active ? (
+    left_value=min(quant_levels-1,max(-quant_levels,floor(left_value*quant_levels+0.5)))/quant_levels;
+    right_value=min(quant_levels-1,max(-quant_levels,floor(right_value*quant_levels+0.5)))/quant_levels;
+  );
+  // Convolution is after vintage digital reduction, before output saturation.
+  // Mix is evaluated in @sample from the actual slider value; this is important
+  // for drag changes made by the custom GUI. The 0%-mix dry path stays delayed
+  // and aligned with the convolved path (it does NOT implicitly bypass the IR).
+  ir_active ? (
+    left_channel=j*2;
+    right_channel=left_channel+1;
+    ix_l=left_channel*IR_HOP+ir_fill;
+    ix_r=right_channel*IR_HOP+ir_fill;
+    dry_l=IR_DRY_BASE[ix_l];
+    dry_r=IR_DRY_BASE[ix_r];
+    wet_l=IR_OUTPUT_BASE[ix_l];
+    wet_r=IR_OUTPUT_BASE[ix_r];
+    IR_DRY_BASE[ix_l]=left_value;
+    IR_DRY_BASE[ix_r]=right_value;
+    IR_INPUT_BASE[ix_l]=left_value;
+    IR_INPUT_BASE[ix_r]=right_value;
+    (abs(left_value)>0.00000000001) ? IR_ACTIVITY_BASE[left_channel]=ir_parts+2;
+    (abs(right_value)>0.00000000001) ? IR_ACTIVITY_BASE[right_channel]=ir_parts+2;
+    left_value=dry_l*ir_dry_gain+wet_l*ir_wet_gain;
+    right_value=dry_r*ir_dry_gain+wet_r*ir_wet_gain;
+  );
+  drive_on ? (
+    // Smooth rational saturation with a restrained extreme and unity at 0.
+    left_value=left_value*(1+0.4*drive_gain)/(1+drive_gain*abs(left_value));
+    right_value=right_value*(1+0.4*drive_gain)/(1+drive_gain*abs(right_value));
+  );
+  out_ch=slider6>=0.5 ? j*2 : 0;
+  spl(out_ch)+=left_value*output_mult;
+  spl(out_ch+1)+=right_value*output_mult;
+  j+=1;
+);
+ir_active ? (
+  ir_fill+=1;
+  ir_fill>=IR_HOP ? process_ir_hop();
+);
+// Final stereo/multi-output limiter, AFTER summed output gain and effects.
+// Multi-output buses are never gain-linked to other slice outputs.
+limiter_on ? (
+  lim_bus=0;
+  lim_count=slider6>=0.5 ? floor(slider1) : 1;
+  loop(lim_count,
+    lim_ch=slider6>=0.5 ? lim_bus*2 : 0;
+    process_limiter_bus(lim_bus,spl(lim_ch),spl(lim_ch+1));
+    spl(lim_ch)=limiter_out_l;
+    spl(lim_ch+1)=limiter_out_r;
+    lim_bus+=1;
+  );
+  limiter_clock+=1;
+  limiter_hot_samples>0 ? limiter_hot_samples-=1;
+);
+// Finish a configuration swap with a post-limiter CROSSFADE.
+// The limiter can restart its lookahead when voices are stopped, so blending
+// after it avoids a silent gap followed by the old release tail. Unlike
+// additive tail + hard clip, a convex crossfade of two limited signals stays
+// within 0 dBFS without introducing extra clipping at the transition.
+// The held sample is the previous frame's FINAL per-output signal.
+state_release_remaining>0 ? (
+  state_release_factor=state_release_remaining/max(1,state_release_total);
+  state_release_i=0;
+  loop(state_release_count,
+    spl(state_release_i)=spl(state_release_i)*(1-state_release_factor)+
+      (STATE_RELEASE_BASE+state_release_i)[0]*state_release_factor;
+    state_release_i+=1;
+  );
+  state_release_remaining-=1;
+);
+// Keep only one sample per channel for the short configuration-swap tail.
+state_release_i=0;
+state_output_count=slider6>=0.5?floor(slider1)*2:2;
+loop(state_output_count,
+  (STATE_LAST_AUDIO_BASE+state_release_i)[0]=spl(state_release_i);
+  state_release_i+=1;
+);
+block_cursor+=1;
+
+@serialize
+// ===== BeatSushi saved-state format =====
+// Header: BS_MAGIC, then the format number. Fields are append-only: a later
+// format adds data AFTER the last field below and raises BS_FORMAT; this code
+// reads the fields it knows and ignores any trailing data. State without the
+// header (any other plugin or an unknown layout) is ignored: the instance
+// keeps its defaults. REAPER saves the sliders itself.
+//   1. sample: slots, channels, rate, name, then the audio data
+//   2. per slice: boundaries(33), gain, pan, pitch, reverse, mode,
+//      fade in/out, last-nonzero fade in/out, stutter division, skip flags
+//   3. slice count
+//   4. IR: frames, channels, rate, name, raw data
+//   5. theme, zero-snap, recorder mode, recorder threshold
+//   6. the five Slice State Slots (SNAP_STRIDE values each)
+// Not saved: view state (every project opens in the full waveform view),
+// batch-edit mode, undo history, runtime tokens.
+serial_loading = file_avail(0) >= 0;
+ser_magic = BS_MAGIC;
+ser_format = BS_FORMAT;
+file_var(0,ser_magic);
+file_var(0,ser_format);
+(!serial_loading || (ser_magic == BS_MAGIC && ser_format >= 1)) ? (
+  file_var(0,sample_slots);
+  file_var(0,sample_channels);
+  file_var(0,sample_rate);
+  file_string(0,#sample_name);
+  serialized_slots = max(0,min(MAX_SLOTS,floor(sample_slots)));
+  // Silence @sample before bank 0 is overwritten; sample_frames is
+  // recomputed at the end of the load path.
+  serial_loading ? (sample_frames=0; active_sample_base=0;);
+  file_mem(0,serial_loading ? 0 : active_sample_base,serialized_slots);
+  file_mem(0,BOUND_BASE,MAX_SLICES+1);
+  file_mem(0,GAIN_BASE,MAX_SLICES);
+  file_mem(0,PAN_BASE,MAX_SLICES);
+  file_mem(0,PITCH_BASE,MAX_SLICES);
+  file_mem(0,REVERSE_BASE,MAX_SLICES);
+  file_mem(0,MODE_BASE,MAX_SLICES);
+  file_mem(0,FADE_IN_BASE,MAX_SLICES);
+  file_mem(0,FADE_OUT_BASE,MAX_SLICES);
+  file_mem(0,FADE_IN_LAST_BASE,MAX_SLICES);
+  file_mem(0,FADE_OUT_LAST_BASE,MAX_SLICES);
+  file_mem(0,STUT_RATE_BASE,MAX_SLICES);
+  file_mem(0,SKIP_BASE,MAX_SLICES);
+  // The slice count is stored explicitly (next to the boundary array) so a
+  // locked restore cannot desynchronize the count from the boundaries.
+  !serial_loading ? (
+    saved_slice_count = bs_bounds_valid(slider1) ? floor(slider1) : 0;
+  );
+  file_var(0,saved_slice_count);
+  // The IR itself is stored, not a path, so projects stay portable.
+  file_var(0,ir_frames);
+  file_var(0,ir_channels);
+  file_var(0,ir_sample_rate);
+  file_string(0,#ir_name);
+  ir_saved_slots=max(0,min(IR_MAX_RAW_SLOTS,floor(ir_frames)*floor(ir_channels)));
+  file_mem(0,IR_RAW_BASE,ir_saved_slots);
+  file_var(0,ui_theme);
+  file_var(0,ui_snap);
+  file_var(0,rec_mode);
+  file_var(0,rec_threshold_db);
+  file_mem(0,STATE_BASE,STATE_COUNT*STATE_STRIDE);
+
+  serial_loading ? (
+    // ---- sanitize everything that came from the file ----
+    j=0;
+    loop(MAX_SLICES,
+      GAIN_BASE[j]=max(0,min(2,GAIN_BASE[j]));
+      PAN_BASE[j]=max(-1,min(1,PAN_BASE[j]));
+      PITCH_BASE[j]=max(-12,min(12,floor(PITCH_BASE[j]+0.5)));
+      REVERSE_BASE[j]=REVERSE_BASE[j]>=0.5 ? 1 : 0;
+      MODE_BASE[j]=MODE_BASE[j]>=0.5 ? 1 : 0;
+      FADE_IN_BASE[j]=max(0,min(50,FADE_IN_BASE[j]));
+      FADE_OUT_BASE[j]=max(0,min(50,FADE_OUT_BASE[j]));
+      FADE_IN_LAST_BASE[j]=max(0.1,min(50,FADE_IN_LAST_BASE[j]));
+      FADE_OUT_LAST_BASE[j]=max(0.1,min(50,FADE_OUT_LAST_BASE[j]));
+      STUT_RATE_BASE[j]=max(0,min(2,floor(STUT_RATE_BASE[j])));
+      SKIP_BASE[j]=SKIP_BASE[j]>=0.5 ? 1 : 0;
+      j+=1;
+    );
+    rec_mode=max(0,min(2,floor(rec_mode)));
+    rec_threshold_db=max(-60,min(-6,rec_threshold_db));
+    // Literal 6 (= UI_THEME_COUNT-1): a pre-@init load must not see 0.
+    ui_theme=max(0,min(6,floor(ui_theme)));
+    ui_snap=ui_snap>=0.5 ? 1 : 0;
+    // Reject damaged slot metadata without altering live slice geometry.
+    state_check=0;
+    loop(STATE_COUNT,
+      !slice_state_valid(state_check) ? (STATE_BASE+state_check*STATE_STRIDE+SNAP_VALID)[0]=0;
+      state_check+=1;
+    );
+    reset_stutter_midi();
+    ui_ir_preview_dirty=1; // regenerate the visual thumbnail after project recall
+    ui_edit_all=0;         // batch-edit mode is deliberately not armed on recall
+    ui_hide_skipped=0;     // compact view is a session preference, never saved
+    ui_view_start=0;ui_view_span=1;
+    ui_saved_view_start=0;ui_saved_view_span=1;
+
+    pending_new=0;
+    load_gui_pending=0;
+    rec_status=0;rec_command=0;rec_commit=0;rec_error=0;
+    atomic_set(rec_owner,0);
+    atomic_set(rec_access,0);
+    sample_slots = serialized_slots;
+    sample_channels = sample_channels == 2 ? 2 : sample_channels == 1 ? 1 : 0;
+    sample_frames = sample_channels > 0 ? floor(sample_slots/sample_channels) : 0;
+    // Restore boundaries and count as one coherent state, independently of
+    // the lock flag. Invalid geometry falls back to equal divisions.
+    bs_bounds_valid(saved_slice_count) ? (
+      geometry_restored_count=floor(saved_slice_count);
+    ) : (
+      geometry_restored_count=max(1,min(MAX_SLICES,floor(slider1)));
+      reset_even();
+    );
+    slider1=geometry_restored_count;
+    selected=0;
+    skip_guarantee_active();
+    prev_count=geometry_restored_count;
+    geometry_restore_pending=1;
+    sliderchange(slider1);
+    peak_dirty = 1;
+    load_error = 0;
+    sample_truncated = 0;
+    ui_cache_dirty=1;
+    preview_pitch=0;
+    init_done = 1;
+    stop_pending = 1;
+    reset_output_effects();
+    ir_frames=max(0,min(floor(ir_frames),floor(IR_MAX_RAW_SLOTS/max(1,ir_channels))));
+    ir_channels=(ir_channels==1 || ir_channels==2) ? ir_channels : 0;
+    ir_rebuild=ir_frames>0 && ir_channels>0 && ir_sample_rate>0;
+    ir_ready=0;
+    ir_last_active=0;
+    ir_error=0;
+    limiter_was_on=-1; // force a clear on next @block
+    midi_follow_request=0;
+    runtime_token=0;
+    sync_all_to_host();
+    slider12=0; // Runtime address is never restored from a project/preset.
+    history_clear();
+  );
+);
+
+@gfx 1060 600
+// The ONE place the version string lives for the UI (also: desc: line).
+strcpy(#bs_version,"v4.6.1");
+// Artwork atlases are read-only. Runtime appearance is always selected from
+// the current theme and control state; audio processing never touches them.
+
+// Assign a fresh runtime identifier; it is not serialized, so cloned projects
+// get independent IDs. Lua selects individual FX instances by this identifier.
+// Transport captures can stop while the FX audio stream is suspended.
+rec_transport_gui_poll();
+runtime_token<=0 ? (
+  runtime_token=floor(atomic_add(gmem[60000],1));
+  slider12=runtime_token;
+  sliderchange(slider12);
+);
+// Complete staged loads on the GUI thread. Until this reset finishes,
+// @sample remains silent and no partially initialized slice can be triggered.
+// host_lock_gfx is used here only for the slider/array mutation, never for I/O.
+atomic_get(load_gui_pending)==1 ? (
+  host_lock_gfx();
+  strcpy(#sample_name,#prepared_name);
+  rec_commit ? (
+    // A newly recorded sample always starts as eight even slices.
+    slider1=8;prev_count=8;slider241=0;
+    sliderchange(slider1);sliderchange(slider241);
+  );
+  reset_slice_controls();
+  reset_even();
+  selected=0;
+  peak_dirty=1;
+  load_error=0;
+  history_clear();
+  slice_state_clear(); // A different WAV is not compatible with old cut points.
+  sync_all_to_host();
+  mark_edit();
+  ui_note(7);
+  ui_hide_skipped=0;ui_view_start=0;ui_view_span=1;
+  ui_cache_dirty=1;
+  atomic_set(load_gui_pending,0);
+  rec_commit ? (
+    rec_commit=0;
+    rec_status=0;
+    atomic_set(rec_owner,0);
+    ui_note(25);
+  );
+  host_unlock_gfx();
+);
+// Native JSFX file drop; samples are loaded only by this instance.
+// The waveform bounds are checked after the layout is calculated below.
+
+// ===== Lua<->JSFX bridge: WAV path, commands, metadata, and audio transfer =====
+seq = floor(gmem[0]);
+seq > 0 && seq != last_seq ? (
+  last_seq = seq;
+  !export_active && floor(gmem[2055]) == runtime_token ? (
+    path_len = floor(min(2048,max(0,gmem[2])));
+    strcpy(#incoming_path,"");
+    ui_draw_index=0;
+    loop(path_len,
+      ui_bridge_char = floor(gmem[3+ui_draw_index]);
+      ui_bridge_char > 0 && ui_bridge_char < 256 ? str_setchar(#incoming_path,ui_draw_index,ui_bridge_char);
+      ui_draw_index+=1;
+    );
+    path_len > 0 ? ui_request_wav(#incoming_path);
+  );
+);
+
+// Lua asks for the current slot->key mapping (route names follow it). Cheap and
+// read-only: no snapshot lock, no sample access.
+keymap_seq = floor(gmem[3130]);
+keymap_seq > 0 && keymap_seq != last_keymap_seq && floor(gmem[3131]) == runtime_token ? (
+  last_keymap_seq = keymap_seq;
+  ui_draw_index = 0;
+  loop(32,
+    gmem[3135+ui_draw_index] = ui_draw_index < slider1 ? skip_key_for_slot(ui_draw_index) : -1;
+    ui_draw_index += 1;
+  );
+  gmem[3132] = keymap_seq;
+);
+
+// Lua requests one atomic metadata snapshot. Avoid modifications during export.
+request_seq = floor(gmem[3100]);
+request_seq > 0 && request_seq != last_request_seq && floor(gmem[3106]) == runtime_token ? (
+  last_request_seq = request_seq;
+  sample_frames > 0 && !export_active && !pending_new && !load_gui_pending ? (
+    export_active = 1;
+    export_seq = request_seq;
+    gmem[3200] = sample_slots;
+    gmem[3201] = sample_channels;
+    gmem[3202] = sample_rate;
+    gmem[3203] = sample_frames;
+    gmem[3204] = slider1;
+    gmem[3207] = skip_active_count();
+    gmem[3205] = 0; // no fades are baked into export
+    gmem[3206] = slider4;
+    ui_draw_index=0;
+    loop(33,gmem[3220+ui_draw_index]=BOUND_BASE[ui_draw_index];ui_draw_index+=1;);
+    ui_draw_index=0;
+    loop(32,
+      gmem[3260+ui_draw_index]=GAIN_BASE[ui_draw_index];
+      gmem[3300+ui_draw_index]=PAN_BASE[ui_draw_index];
+      gmem[3340+ui_draw_index]=PITCH_BASE[ui_draw_index];
+      gmem[37000+ui_draw_index]=REVERSE_BASE[ui_draw_index];
+      gmem[37100+ui_draw_index]=MODE_BASE[ui_draw_index];
+      gmem[37200+ui_draw_index]=FADE_IN_BASE[ui_draw_index];
+      gmem[37300+ui_draw_index]=FADE_OUT_BASE[ui_draw_index];
+      gmem[3380+ui_draw_index]=skip_key_for_slot(ui_draw_index);
+      gmem[37400+ui_draw_index]=SKIP_BASE[ui_draw_index];
+      ui_draw_index+=1;
+    );
+    export_last_activity=time_precise();
+    gmem[3104]=1;
+  ) : gmem[3104]=-1;
+  gmem[3102]=request_seq;
+);
+
+// Two-way chunk handshake, 32768 32-bit-float-compatible numeric entries at a time.
+chunk_seq = floor(gmem[3440]);
+export_active && chunk_seq > 0 && chunk_seq != last_chunk_seq &&
+  floor(gmem[3446]) == runtime_token ? (
+  last_chunk_seq = chunk_seq;
+  copy_start = floor(max(0,gmem[3441]));
+  copy_count = floor(min(32768,min(max(0,gmem[3442]),max(0,sample_slots-copy_start))));
+  ui_draw_index=0;
+  loop(copy_count,gmem[3500+ui_draw_index]=(active_sample_base+copy_start+ui_draw_index)[0];ui_draw_index+=1;);
+  gmem[3445]=copy_count;
+  gmem[3444]=chunk_seq;
+  export_last_activity=time_precise();
+);
+export_active && floor(gmem[3105]) == export_seq ? export_active=0;
+// If the Lua companion dies mid-transfer, release the edit lock instead of
+// waiting forever. Uses wall time, independent of the GUI refresh rate.
+export_active && (time_precise()-export_last_activity)>20 ? (
+  export_active=0;
+  ui_note(11);
+);
+
+peak_dirty ? update_peaks();
+heartbeat = floor(gmem[2103]);
+heartbeat != last_heartbeat ? (
+  last_heartbeat = heartbeat;
+  bridge_last_beat_time = time_precise();
+);
+bridge_ready = heartbeat > 0 && (time_precise()-bridge_last_beat_time) < 0.85;
+
+
+// ================================================================
+// SVG-guided hybrid UI
+// Layout is authored at 1060x600 then composited at a uniform scale.
+// ================================================================
+UI_PAL_BASE=21910000;
+UI_MAG_BASE=21920000;
+UI_SLICE_BASE=21922000;
+UI_IR_PREVIEW_BASE=21924000;   // 88 visualization-only values
+UI_COMPACT_START_BASE=21925100;
+UI_COMPACT_END_BASE=21925200;
+UI_ATLAS_META_BASE=21930000;   // 78 sprites * 4 values (312 slots), gfx only.
+// Ends at 21930311. Next region is REC_PRE_BASE=21940000; no overlap.
+
+// REAPER 6.44+ calls @gfx with gfx_ext_flags bit 2 set when no UI is shown.
+// Continue the load/export bridge above, but skip painting and mouse input.
+(gfx_ext_flags&2)==0 ? (
+// ---- View and event handling; all hit positions are SVG coordinates. ----
+skip_layout_update();
+ui_scale=max(0.001,min(gfx_w/1060,gfx_h/600));
+ui_left=(gfx_w-1060*ui_scale)/2;
+ui_top=(gfx_h-600*ui_scale)/2;
+mx=(mouse_x-ui_left)/ui_scale;
+my=(mouse_y-ui_top)/ui_scale;
+ui_palette();
+!ui_atlas_ready ? (
+  (UI_ATLAS_META_BASE+0)[0]=4;(UI_ATLAS_META_BASE+1)[0]=4;(UI_ATLAS_META_BASE+2)[0]=206;(UI_ATLAS_META_BASE+3)[0]=56;
+  (UI_ATLAS_META_BASE+4)[0]=214;(UI_ATLAS_META_BASE+5)[0]=4;(UI_ATLAS_META_BASE+6)[0]=206;(UI_ATLAS_META_BASE+7)[0]=56;
+  (UI_ATLAS_META_BASE+8)[0]=424;(UI_ATLAS_META_BASE+9)[0]=4;(UI_ATLAS_META_BASE+10)[0]=206;(UI_ATLAS_META_BASE+11)[0]=56;
+  (UI_ATLAS_META_BASE+12)[0]=634;(UI_ATLAS_META_BASE+13)[0]=4;(UI_ATLAS_META_BASE+14)[0]=206;(UI_ATLAS_META_BASE+15)[0]=56;
+  (UI_ATLAS_META_BASE+16)[0]=844;(UI_ATLAS_META_BASE+17)[0]=4;(UI_ATLAS_META_BASE+18)[0]=174;(UI_ATLAS_META_BASE+19)[0]=56;
+  (UI_ATLAS_META_BASE+20)[0]=1022;(UI_ATLAS_META_BASE+21)[0]=4;(UI_ATLAS_META_BASE+22)[0]=174;(UI_ATLAS_META_BASE+23)[0]=56;
+  (UI_ATLAS_META_BASE+24)[0]=1200;(UI_ATLAS_META_BASE+25)[0]=4;(UI_ATLAS_META_BASE+26)[0]=174;(UI_ATLAS_META_BASE+27)[0]=56;
+  (UI_ATLAS_META_BASE+28)[0]=1378;(UI_ATLAS_META_BASE+29)[0]=4;(UI_ATLAS_META_BASE+30)[0]=174;(UI_ATLAS_META_BASE+31)[0]=56;
+  (UI_ATLAS_META_BASE+32)[0]=1556;(UI_ATLAS_META_BASE+33)[0]=4;(UI_ATLAS_META_BASE+34)[0]=118;(UI_ATLAS_META_BASE+35)[0]=56;
+  (UI_ATLAS_META_BASE+36)[0]=1678;(UI_ATLAS_META_BASE+37)[0]=4;(UI_ATLAS_META_BASE+38)[0]=118;(UI_ATLAS_META_BASE+39)[0]=56;
+  (UI_ATLAS_META_BASE+40)[0]=1800;(UI_ATLAS_META_BASE+41)[0]=4;(UI_ATLAS_META_BASE+42)[0]=118;(UI_ATLAS_META_BASE+43)[0]=56;
+  (UI_ATLAS_META_BASE+44)[0]=1922;(UI_ATLAS_META_BASE+45)[0]=4;(UI_ATLAS_META_BASE+46)[0]=118;(UI_ATLAS_META_BASE+47)[0]=56;
+  (UI_ATLAS_META_BASE+48)[0]=4;(UI_ATLAS_META_BASE+49)[0]=64;(UI_ATLAS_META_BASE+50)[0]=118;(UI_ATLAS_META_BASE+51)[0]=56;
+  (UI_ATLAS_META_BASE+52)[0]=126;(UI_ATLAS_META_BASE+53)[0]=64;(UI_ATLAS_META_BASE+54)[0]=118;(UI_ATLAS_META_BASE+55)[0]=56;
+  (UI_ATLAS_META_BASE+56)[0]=248;(UI_ATLAS_META_BASE+57)[0]=64;(UI_ATLAS_META_BASE+58)[0]=118;(UI_ATLAS_META_BASE+59)[0]=56;
+  (UI_ATLAS_META_BASE+60)[0]=370;(UI_ATLAS_META_BASE+61)[0]=64;(UI_ATLAS_META_BASE+62)[0]=118;(UI_ATLAS_META_BASE+63)[0]=56;
+  (UI_ATLAS_META_BASE+64)[0]=492;(UI_ATLAS_META_BASE+65)[0]=64;(UI_ATLAS_META_BASE+66)[0]=182;(UI_ATLAS_META_BASE+67)[0]=52;
+  (UI_ATLAS_META_BASE+68)[0]=678;(UI_ATLAS_META_BASE+69)[0]=64;(UI_ATLAS_META_BASE+70)[0]=182;(UI_ATLAS_META_BASE+71)[0]=52;
+  (UI_ATLAS_META_BASE+72)[0]=864;(UI_ATLAS_META_BASE+73)[0]=64;(UI_ATLAS_META_BASE+74)[0]=182;(UI_ATLAS_META_BASE+75)[0]=52;
+  (UI_ATLAS_META_BASE+76)[0]=1050;(UI_ATLAS_META_BASE+77)[0]=64;(UI_ATLAS_META_BASE+78)[0]=182;(UI_ATLAS_META_BASE+79)[0]=52;
+  (UI_ATLAS_META_BASE+80)[0]=1236;(UI_ATLAS_META_BASE+81)[0]=64;(UI_ATLAS_META_BASE+82)[0]=130;(UI_ATLAS_META_BASE+83)[0]=52;
+  (UI_ATLAS_META_BASE+84)[0]=1370;(UI_ATLAS_META_BASE+85)[0]=64;(UI_ATLAS_META_BASE+86)[0]=130;(UI_ATLAS_META_BASE+87)[0]=52;
+  (UI_ATLAS_META_BASE+88)[0]=1504;(UI_ATLAS_META_BASE+89)[0]=64;(UI_ATLAS_META_BASE+90)[0]=130;(UI_ATLAS_META_BASE+91)[0]=52;
+  (UI_ATLAS_META_BASE+92)[0]=1638;(UI_ATLAS_META_BASE+93)[0]=64;(UI_ATLAS_META_BASE+94)[0]=130;(UI_ATLAS_META_BASE+95)[0]=52;
+  (UI_ATLAS_META_BASE+96)[0]=1772;(UI_ATLAS_META_BASE+97)[0]=64;(UI_ATLAS_META_BASE+98)[0]=182;(UI_ATLAS_META_BASE+99)[0]=52;
+  (UI_ATLAS_META_BASE+100)[0]=4;(UI_ATLAS_META_BASE+101)[0]=124;(UI_ATLAS_META_BASE+102)[0]=182;(UI_ATLAS_META_BASE+103)[0]=52;
+  (UI_ATLAS_META_BASE+104)[0]=190;(UI_ATLAS_META_BASE+105)[0]=124;(UI_ATLAS_META_BASE+106)[0]=214;(UI_ATLAS_META_BASE+107)[0]=44;
+  (UI_ATLAS_META_BASE+108)[0]=408;(UI_ATLAS_META_BASE+109)[0]=124;(UI_ATLAS_META_BASE+110)[0]=214;(UI_ATLAS_META_BASE+111)[0]=44;
+  (UI_ATLAS_META_BASE+112)[0]=626;(UI_ATLAS_META_BASE+113)[0]=124;(UI_ATLAS_META_BASE+114)[0]=166;(UI_ATLAS_META_BASE+115)[0]=44;
+  (UI_ATLAS_META_BASE+116)[0]=796;(UI_ATLAS_META_BASE+117)[0]=124;(UI_ATLAS_META_BASE+118)[0]=166;(UI_ATLAS_META_BASE+119)[0]=44;
+  (UI_ATLAS_META_BASE+120)[0]=966;(UI_ATLAS_META_BASE+121)[0]=124;(UI_ATLAS_META_BASE+122)[0]=278;(UI_ATLAS_META_BASE+123)[0]=52;
+  (UI_ATLAS_META_BASE+124)[0]=1248;(UI_ATLAS_META_BASE+125)[0]=124;(UI_ATLAS_META_BASE+126)[0]=278;(UI_ATLAS_META_BASE+127)[0]=52;
+  (UI_ATLAS_META_BASE+128)[0]=1530;(UI_ATLAS_META_BASE+129)[0]=124;(UI_ATLAS_META_BASE+130)[0]=134;(UI_ATLAS_META_BASE+131)[0]=52;
+  (UI_ATLAS_META_BASE+132)[0]=1668;(UI_ATLAS_META_BASE+133)[0]=124;(UI_ATLAS_META_BASE+134)[0]=134;(UI_ATLAS_META_BASE+135)[0]=52;
+  (UI_ATLAS_META_BASE+136)[0]=1806;(UI_ATLAS_META_BASE+137)[0]=124;(UI_ATLAS_META_BASE+138)[0]=134;(UI_ATLAS_META_BASE+139)[0]=52;
+  (UI_ATLAS_META_BASE+140)[0]=4;(UI_ATLAS_META_BASE+141)[0]=180;(UI_ATLAS_META_BASE+142)[0]=134;(UI_ATLAS_META_BASE+143)[0]=52;
+  (UI_ATLAS_META_BASE+144)[0]=142;(UI_ATLAS_META_BASE+145)[0]=180;(UI_ATLAS_META_BASE+146)[0]=158;(UI_ATLAS_META_BASE+147)[0]=52;
+  (UI_ATLAS_META_BASE+148)[0]=304;(UI_ATLAS_META_BASE+149)[0]=180;(UI_ATLAS_META_BASE+150)[0]=158;(UI_ATLAS_META_BASE+151)[0]=52;
+  (UI_ATLAS_META_BASE+152)[0]=466;(UI_ATLAS_META_BASE+153)[0]=180;(UI_ATLAS_META_BASE+154)[0]=158;(UI_ATLAS_META_BASE+155)[0]=52;
+  (UI_ATLAS_META_BASE+156)[0]=628;(UI_ATLAS_META_BASE+157)[0]=180;(UI_ATLAS_META_BASE+158)[0]=278;(UI_ATLAS_META_BASE+159)[0]=52;
+  (UI_ATLAS_META_BASE+160)[0]=910;(UI_ATLAS_META_BASE+161)[0]=180;(UI_ATLAS_META_BASE+162)[0]=278;(UI_ATLAS_META_BASE+163)[0]=52;
+  (UI_ATLAS_META_BASE+164)[0]=1192;(UI_ATLAS_META_BASE+165)[0]=180;(UI_ATLAS_META_BASE+166)[0]=222;(UI_ATLAS_META_BASE+167)[0]=44;
+  (UI_ATLAS_META_BASE+168)[0]=1418;(UI_ATLAS_META_BASE+169)[0]=180;(UI_ATLAS_META_BASE+170)[0]=222;(UI_ATLAS_META_BASE+171)[0]=44;
+  (UI_ATLAS_META_BASE+172)[0]=1644;(UI_ATLAS_META_BASE+173)[0]=180;(UI_ATLAS_META_BASE+174)[0]=284;(UI_ATLAS_META_BASE+175)[0]=51;
+  (UI_ATLAS_META_BASE+176)[0]=4;(UI_ATLAS_META_BASE+177)[0]=236;(UI_ATLAS_META_BASE+178)[0]=213;(UI_ATLAS_META_BASE+179)[0]=51;
+  (UI_ATLAS_META_BASE+180)[0]=221;(UI_ATLAS_META_BASE+181)[0]=236;(UI_ATLAS_META_BASE+182)[0]=213;(UI_ATLAS_META_BASE+183)[0]=51;
+  (UI_ATLAS_META_BASE+184)[0]=438;(UI_ATLAS_META_BASE+185)[0]=236;(UI_ATLAS_META_BASE+186)[0]=538;(UI_ATLAS_META_BASE+187)[0]=44;
+  (UI_ATLAS_META_BASE+188)[0]=980;(UI_ATLAS_META_BASE+189)[0]=236;(UI_ATLAS_META_BASE+190)[0]=666;(UI_ATLAS_META_BASE+191)[0]=44;
+  (UI_ATLAS_META_BASE+192)[0]=1650;(UI_ATLAS_META_BASE+193)[0]=236;(UI_ATLAS_META_BASE+194)[0]=23;(UI_ATLAS_META_BASE+195)[0]=39;
+  (UI_ATLAS_META_BASE+196)[0]=4;(UI_ATLAS_META_BASE+197)[0]=291;(UI_ATLAS_META_BASE+198)[0]=538;(UI_ATLAS_META_BASE+199)[0]=44;
+  (UI_ATLAS_META_BASE+200)[0]=546;(UI_ATLAS_META_BASE+201)[0]=291;(UI_ATLAS_META_BASE+202)[0]=666;(UI_ATLAS_META_BASE+203)[0]=44;
+  (UI_ATLAS_META_BASE+204)[0]=1216;(UI_ATLAS_META_BASE+205)[0]=291;(UI_ATLAS_META_BASE+206)[0]=23;(UI_ATLAS_META_BASE+207)[0]=39;
+  // Vice/Dusk extras (ids 52-77), packed on rows below y=339 of controls_neutral_0.png.
+  // 52 stut 278x44 @4,343
+  (UI_ATLAS_META_BASE+208)[0]=4;(UI_ATLAS_META_BASE+209)[0]=343;(UI_ATLAS_META_BASE+210)[0]=278;(UI_ATLAS_META_BASE+211)[0]=44;
+  // 53-56 CLEAR normal/hover/pressed/disabled 102x40
+  (UI_ATLAS_META_BASE+212)[0]=286;(UI_ATLAS_META_BASE+213)[0]=343;(UI_ATLAS_META_BASE+214)[0]=102;(UI_ATLAS_META_BASE+215)[0]=40;
+  (UI_ATLAS_META_BASE+216)[0]=392;(UI_ATLAS_META_BASE+217)[0]=343;(UI_ATLAS_META_BASE+218)[0]=102;(UI_ATLAS_META_BASE+219)[0]=40;
+  (UI_ATLAS_META_BASE+220)[0]=498;(UI_ATLAS_META_BASE+221)[0]=343;(UI_ATLAS_META_BASE+222)[0]=102;(UI_ATLAS_META_BASE+223)[0]=40;
+  (UI_ATLAS_META_BASE+224)[0]=604;(UI_ATLAS_META_BASE+225)[0]=343;(UI_ATLAS_META_BASE+226)[0]=102;(UI_ATLAS_META_BASE+227)[0]=40;
+  // 57 input mode, 58 input thr
+  (UI_ATLAS_META_BASE+228)[0]=710;(UI_ATLAS_META_BASE+229)[0]=343;(UI_ATLAS_META_BASE+230)[0]=194;(UI_ATLAS_META_BASE+231)[0]=46;
+  (UI_ATLAS_META_BASE+232)[0]=908;(UI_ATLAS_META_BASE+233)[0]=343;(UI_ATLAS_META_BASE+234)[0]=190;(UI_ATLAS_META_BASE+235)[0]=46;
+  // 59-64 rec idle/arm/rec/wait/stop/arming 124x46
+  (UI_ATLAS_META_BASE+236)[0]=1102;(UI_ATLAS_META_BASE+237)[0]=343;(UI_ATLAS_META_BASE+238)[0]=124;(UI_ATLAS_META_BASE+239)[0]=46;
+  (UI_ATLAS_META_BASE+240)[0]=1230;(UI_ATLAS_META_BASE+241)[0]=343;(UI_ATLAS_META_BASE+242)[0]=124;(UI_ATLAS_META_BASE+243)[0]=46;
+  (UI_ATLAS_META_BASE+244)[0]=1358;(UI_ATLAS_META_BASE+245)[0]=343;(UI_ATLAS_META_BASE+246)[0]=124;(UI_ATLAS_META_BASE+247)[0]=46;
+  (UI_ATLAS_META_BASE+248)[0]=1486;(UI_ATLAS_META_BASE+249)[0]=343;(UI_ATLAS_META_BASE+250)[0]=124;(UI_ATLAS_META_BASE+251)[0]=46;
+  (UI_ATLAS_META_BASE+252)[0]=1614;(UI_ATLAS_META_BASE+253)[0]=343;(UI_ATLAS_META_BASE+254)[0]=124;(UI_ATLAS_META_BASE+255)[0]=46;
+  (UI_ATLAS_META_BASE+256)[0]=1742;(UI_ATLAS_META_BASE+257)[0]=343;(UI_ATLAS_META_BASE+258)[0]=124;(UI_ATLAS_META_BASE+259)[0]=46;
+  // 65-68 input cancel X normal/hover/pressed/disabled
+  (UI_ATLAS_META_BASE+260)[0]=1870;(UI_ATLAS_META_BASE+261)[0]=343;(UI_ATLAS_META_BASE+262)[0]=104;(UI_ATLAS_META_BASE+263)[0]=46;
+  (UI_ATLAS_META_BASE+264)[0]=4;(UI_ATLAS_META_BASE+265)[0]=393;(UI_ATLAS_META_BASE+266)[0]=104;(UI_ATLAS_META_BASE+267)[0]=46;
+  (UI_ATLAS_META_BASE+268)[0]=112;(UI_ATLAS_META_BASE+269)[0]=393;(UI_ATLAS_META_BASE+270)[0]=104;(UI_ATLAS_META_BASE+271)[0]=46;
+  (UI_ATLAS_META_BASE+272)[0]=220;(UI_ATLAS_META_BASE+273)[0]=393;(UI_ATLAS_META_BASE+274)[0]=104;(UI_ATLAS_META_BASE+275)[0]=46;
+  // 69-71 slots empty/saved/active
+  (UI_ATLAS_META_BASE+276)[0]=328;(UI_ATLAS_META_BASE+277)[0]=393;(UI_ATLAS_META_BASE+278)[0]=54;(UI_ATLAS_META_BASE+279)[0]=52;
+  (UI_ATLAS_META_BASE+280)[0]=386;(UI_ATLAS_META_BASE+281)[0]=393;(UI_ATLAS_META_BASE+282)[0]=54;(UI_ATLAS_META_BASE+283)[0]=52;
+  (UI_ATLAS_META_BASE+284)[0]=444;(UI_ATLAS_META_BASE+285)[0]=393;(UI_ATLAS_META_BASE+286)[0]=54;(UI_ATLAS_META_BASE+287)[0]=52;
+  // 72-73 merge minus normal/hover
+  (UI_ATLAS_META_BASE+288)[0]=502;(UI_ATLAS_META_BASE+289)[0]=393;(UI_ATLAS_META_BASE+290)[0]=36;(UI_ATLAS_META_BASE+291)[0]=36;
+  (UI_ATLAS_META_BASE+292)[0]=542;(UI_ATLAS_META_BASE+293)[0]=393;(UI_ATLAS_META_BASE+294)[0]=36;(UI_ATLAS_META_BASE+295)[0]=36;
+  // 74-77 view toggle (eye): open normal/hover, closed normal/hover
+  (UI_ATLAS_META_BASE+296)[0]=582;(UI_ATLAS_META_BASE+297)[0]=393;(UI_ATLAS_META_BASE+298)[0]=62;(UI_ATLAS_META_BASE+299)[0]=60;
+  (UI_ATLAS_META_BASE+300)[0]=648;(UI_ATLAS_META_BASE+301)[0]=393;(UI_ATLAS_META_BASE+302)[0]=62;(UI_ATLAS_META_BASE+303)[0]=60;
+  (UI_ATLAS_META_BASE+304)[0]=714;(UI_ATLAS_META_BASE+305)[0]=393;(UI_ATLAS_META_BASE+306)[0]=62;(UI_ATLAS_META_BASE+307)[0]=60;
+  (UI_ATLAS_META_BASE+308)[0]=780;(UI_ATLAS_META_BASE+309)[0]=393;(UI_ATLAS_META_BASE+310)[0]=62;(UI_ATLAS_META_BASE+311)[0]=60;
+  ui_atlas_ready=1;
+);
+(ui_ir_last_frames!=ir_frames || ui_ir_last_rate!=ir_sample_rate || ui_ir_last_channels!=ir_channels || ui_ir_preview_dirty) ? (
+  ui_build_ir_preview();
+  ui_ir_last_frames=ir_frames;
+  ui_ir_last_rate=ir_sample_rate;
+  ui_ir_last_channels=ir_channels;
+  ui_ir_preview_dirty=0;
+);
+ui_view_span<=0 ? (ui_view_span=1;ui_view_start=0;);
+ui_view_start=max(0,min(1-ui_view_span,ui_view_start));
+ui_draw_index=0;
+loop(slider1,
+  ui_seen_rev=(21925000+ui_draw_index)[0];
+  ui_seen_rev!=REVERSE_BASE[ui_draw_index] ? (ui_cache_dirty=1;(21925000+ui_draw_index)[0]=REVERSE_BASE[ui_draw_index];);
+  ui_draw_index+=1;
+);
+(ui_last_frames!=sample_frames || ui_last_base!=active_sample_base || ui_last_selected!=selected || peak_dirty) ? (
+  ui_cache_dirty=1;
+  ui_last_frames=sample_frames;
+  ui_last_base=active_sample_base;
+  ui_last_selected=selected;
+);
+// Instance-specific native drop; Lua Browse and Export remain independent.
+gfx_getdropfile(0,#dropped_file) ? (
+  !export_active && ui_hit(50,104,960,240) ? (
+    ui_request_wav(#dropped_file);
+  ) : !export_active && ui_hit(558,438,100,74) ? (
+    load_ir_path(#dropped_file);
+    ir_error==0 ? (ui_note(9);ui_ir_preview_dirty=1;);
+  ) : ui_note(8);
+  gfx_getdropfile(-1);
+);
+ui_held=(mouse_cap&1)!=0;
+ui_press=ui_held&&!ui_old;
+ui_right=(mouse_cap&2)!=0;
+ui_right_press=ui_right&&!ui_right_old;
+// Native JSFX right-click context menu for the audio region. Do not run a
+// modal menu while owning the host/GFX synchronization lock.
+ui_right_press && ui_hit(50,104,960,240) && !ui_confirm_wait &&
+ atomic_get(rec_owner)==0 && sample_frames>0 && !export_active && !pending_new && !load_gui_pending ? (
+  skip_layout_update();
+  ui_menu_slice=skip_display_slot(mx);
+  // gfx_showmenu is synchronous: Lua continues publishing heartbeats while
+  // the menu is open, but @gfx cannot refresh its cached heartbeat timestamp.
+  ui_menu_heartbeat_before=floor(gmem[2103]);
+  gfx_x=mouse_x;gfx_y=mouse_y;
+  ui_menu_choice=gfx_showmenu(SKIP_BASE[ui_menu_slice]>=0.5 ?
+      "Render slice to timeline (raw)|Render slice to timeline (with slice parameters)|Restore Slice" :
+      "Render slice to timeline (raw)|Render slice to timeline (with slice parameters)|Skip Slice");
+  ui_menu_heartbeat_after=floor(gmem[2103]);
+  ui_menu_choice==3 ? (
+    host_lock_gfx();
+    skip_toggle(ui_menu_slice) ? (history_push();ui_note(SKIP_BASE[ui_menu_slice]>=0.5?30:31);) : ui_note(32);
+    host_unlock_gfx();
+  ) : (ui_menu_choice==1 || ui_menu_choice==2) ? (
+    play_state!=0 ? (
+      // The edit cursor may jump or be reset by REAPER while transport runs.
+      // Do not publish a timeline-render command in that state.
+      ui_note(22);
+      ui_bridge_warn_until=time_precise()+4;
+    ) : (
+    // A heartbeat that ADVANCED while the menu was open proves the Lua
+    // companion was active even if the menu was held for several seconds.
+    // For quick choices, accept the most recently observed heartbeat too.
+    ui_menu_heartbeat_after>0 &&
+      (ui_menu_heartbeat_after!=ui_menu_heartbeat_before ||
+        (time_precise()-bridge_last_beat_time)<0.85) ? (
+      gmem[3121]=BRIDGE_CHANNEL;
+      gmem[3123]=runtime_token;
+      gmem[3124]=ui_menu_slice;
+      gmem[3122]=ui_menu_choice==1 ? 3 : 4;
+      gmem[3120]=floor(gmem[3120])+1;
+      ui_note(20);
+    ) : (
+      // No bridge: no render command is dispatched, and the warning is
+      // shown prominently even when the small footer is hard to read.
+      ui_note(21);
+      ui_bridge_warn_until=time_precise()+4;
+    );
+    );
+  );
+);
+ui_right_old=ui_right;
+ui_release=!ui_held&&ui_old;
+ui_middle=(mouse_cap&64)!=0;
+ui_middle_press=ui_middle&&!ui_middle_old;
+ui_shift=(mouse_cap&8)!=0;
+ui_alt=(mouse_cap&16)!=0;
+keyboard=gfx_getchar();
+// The modal also responds to Escape without requiring a mouse click.
+keyboard==27 && ui_confirm_wait ? (ui_confirm_wait=0;ui_confirm_rec=0;ui_note(18););
+// Wheel-driven view navigation; no separately magnified slice panel.
+ui_hit(50,104,960,240) && mouse_wheel!=0 ? (
+  ui_hide_skipped>=0.5 ? (ui_note(33);) : ui_shift ? (
+    ui_view_start=max(0,min(1-ui_view_span,ui_view_start-mouse_wheel/120*ui_view_span*0.10));
+  ) : (
+    ui_anchor=max(0,min(1,(mx-50)/960));
+    ui_anchor_t=ui_view_start+ui_view_span*ui_anchor;
+    ui_new_span=max(1/1024,min(1,ui_view_span*2^(-mouse_wheel/240)));
+    ui_view_start=max(0,min(1-ui_new_span,ui_anchor_t-ui_anchor*ui_new_span));
+    ui_view_span=ui_new_span;
+  );
+  ui_hide_skipped<0.5 ? ui_cache_dirty=1;
+  mouse_wheel=0;
+);
+ui_middle_press && ui_hit(50,104,960,240) && ui_hide_skipped<0.5 ? (
+  ui_pan_active=1;ui_pan_start_x=mx;ui_pan_start_t=ui_view_start;
+);
+ui_middle && ui_pan_active && ui_hide_skipped<0.5 ? (
+  ui_view_start=max(0,min(1-ui_view_span,ui_pan_start_t-(mx-ui_pan_start_x)/960*ui_view_span));
+  ui_cache_dirty=1;
+);
+!ui_middle ? ui_pan_active=0;
+ui_hit(50,104,960,240) && mouse_hwheel!=0 ? (
+  ui_hide_skipped>=0.5 ? ui_note(33);
+  ui_hide_skipped<0.5 ? ui_view_start=max(0,min(1-ui_view_span,ui_view_start-mouse_hwheel/120*ui_view_span*0.1));
+  mouse_hwheel=0;ui_cache_dirty=1;
+);
+// Wheel steppers outside waveform; preserve MIDI automation identity.
+!ui_hit(50,104,960,240) && mouse_wheel!=0 ? (
+  ui_hit(100,56,90,22) && slider241<0.5 && ui_hide_skipped<0.5 && !export_active ? (
+    ui_next=max(1,min(32,slider1+(mouse_wheel>0?1:-1)));
+    ui_next!=slider1 ? (
+      slider1=ui_next;prev_count=slider1;reset_even();skip_guarantee_active();
+      selected=min(selected,slider1-1);
+      slider_automate(slider1);slider_automate(slider1,1);
+      history_push();ui_cache_dirty=1;
+    );
+    mouse_wheel=0;
+  ) : ui_hit(764,444,104,22) ? (
+    ui_step_bits(0,mouse_wheel>0?1:-1);mouse_wheel=0;
+  ) : ui_hit(764,476,104,22) ? (
+    ui_step_rate(0,mouse_wheel>0?1:-1);mouse_wheel=0;
+  );
+);
+// Selection by MIDI never changes REAPER automation or starts an undo edit.
+follow_zero=0;
+atomic_exch(midi_follow_request,follow_zero);
+slider243>=0.5 && !ui_held && ui_active==0 && follow_zero>0 && follow_zero<=slider1 ? selected=follow_zero-1;
+
+// Host/GFX parameter coordination (no I/O under this short lock).
+host_lock_gfx();
+keyboard==26 && !export_active && slider241<0.5 && ui_hide_skipped<0.5 ? (history_undo();ui_cache_dirty=1;);
+keyboard==25 && !export_active && slider241<0.5 && ui_hide_skipped<0.5 ? (history_redo();ui_cache_dirty=1;);
+ui_press ? (
+  ui_active=0;ui_changed=0;ui_drag_index=0;
+  ui_drag_start_y=my;
+  ui_drag_start_x=mx;
+  ui_confirm_wait ? (
+    keyboard==27 || ui_hit(373,317,124,28) ? (
+      ui_confirm_wait=0;ui_confirm_rec=0;ui_note(18);
+    ) : ui_hit(540,317,151,28) ? (
+      ui_confirm_wait=0;
+      ui_confirm_rec ? (
+        rec_request_arm() ? ui_note(23) : ui_note(26);
+        ui_confirm_rec=0;
+      ) : (
+        load_path(#ui_confirm_path);
+        load_error==0 ? ui_note(10);
+      );
+    );
+  ) : !export_active ? (
+    // Header commands
+    ui_hit(368,20,100,24) && atomic_get(rec_owner)==0 ? (
+      gmem[2101]=BRIDGE_CHANNEL;gmem[2102]=runtime_token;
+      gmem[2100]=floor(gmem[2100])+1;
+      ui_note(bridge_ready?2:1);
+    ) : ui_hit(476,20,84,24) && atomic_get(rec_owner)==0 ? (
+      gmem[3121]=BRIDGE_CHANNEL;gmem[3123]=runtime_token;
+      gmem[3122]=1;gmem[3120]=floor(gmem[3120])+1;
+      ui_note(bridge_ready?5:1);
+    ) : ui_hit(576,20,56,24) && ui_hide_skipped>=0.5 ? (ui_note(34);) : ui_hit(576,20,56,24) && slider241<0.5 ? (
+      history_undo();ui_cache_dirty=1;
+    ) : ui_hit(640,20,56,24) && ui_hide_skipped>=0.5 ? (ui_note(34);) : ui_hit(640,20,56,24) && slider241<0.5 ? (
+      history_redo();ui_cache_dirty=1;
+    ) :
+    // INPUT CAPTURE: mode, trigger threshold, record/arm-stop, cancel.
+    // Positioned in a slim row above the waveform; no new sliders/automation.
+    ui_hit(698,83,94,19) && atomic_get(rec_owner)==0 ? (
+      rec_mode=(rec_mode+1)%3;
+    ) : ui_hit(797,83,92,19) && atomic_get(rec_owner)==0 ? (
+      rec_threshold_db=rec_threshold_db+(mx<842?-3:3);
+      rec_threshold_db=max(-60,min(-6,rec_threshold_db));
+    ) : ui_hit(896,83,59,19) ? (
+      atomic_get(rec_owner)>0 ? (
+        rec_status==3 ? ui_note(10) : rec_status==2 ? atomic_set(rec_command,2) : (
+          // Stop while ARMED means Cancel. Neither state touches the WAV.
+          atomic_setifequal(rec_access,0,2)==0 ? (
+            rec_cancel();
+            atomic_set(rec_access,0);
+          );
+          ui_note(24);
+        );
+      ) : (
+        ui_rec_has_states=0;ui_rec_i=0;
+        loop(STATE_COUNT,
+          slice_state_valid(ui_rec_i) ? ui_rec_has_states=1;
+          ui_rec_i+=1;
+        );
+        ui_rec_has_states ? (
+          ui_confirm_rec=1;
+          ui_confirm_wait=1;
+        ) : (
+          rec_request_arm() ? ui_note(23) : ui_note(26);
+        );
+      );
+    ) : ui_hit(961,83,49,19) && atomic_get(rec_owner)>0 ? (
+      rec_status==3 ? ui_note(10) : (
+        atomic_setifequal(rec_access,0,2)==0 ? (
+          rec_cancel();
+          atomic_set(rec_access,0);
+        ) : atomic_set(rec_command,3);
+        ui_note(24);
+      );
+    ) :
+    // Waveform tools
+    ui_hit(100,56,90,22) && ui_hide_skipped>=0.5 ? (ui_note(34);) :
+    ui_hit(100,56,90,22) && slider241<0.5 ? (
+      ui_next=max(1,min(32,slider1+(mx<127?-1:mx>163?1:0)));
+      ui_next!=slider1 ? (
+        slider1=ui_next;prev_count=slider1;
+        reset_even();skip_guarantee_active();selected=min(selected,slider1-1);
+        slider_automate(slider1);slider_automate(slider1,1);
+        history_push();ui_cache_dirty=1;
+      );
+    ) : ui_hit(200,56,88,22) && ui_hide_skipped>=0.5 ? (ui_note(34);) : ui_hit(200,56,88,22) && slider241<0.5 ? (
+      reset_even();history_push();ui_cache_dirty=1;ui_note(3);
+    ) : ui_hit(296,56,88,22) ? (
+      ui_snap=1-ui_snap;
+    ) : ui_hit(600,54,28,26) ? (
+      ui_hide_skipped<0.5 ? (
+        ui_saved_view_start=ui_view_start;ui_saved_view_span=ui_view_span;
+        ui_hide_skipped=1;ui_view_start=0;ui_view_span=1;
+        skip_fix_selection();
+      ) : (
+        ui_hide_skipped=0;
+        ui_view_start=ui_saved_view_start;ui_view_span=ui_saved_view_span;
+      );
+      ui_cache_dirty=1;ui_note(ui_hide_skipped>=0.5?35:36);
+    ) : ui_hit(638,54,30,26) ? (
+      ui_toggle_slider(241);
+    ) : ui_hit(681,54,161,27) ? (
+      // Five Slice State Slots, to the right of the divider-lock icon.
+      ui_state_clicked=floor((mx-683)/32);
+      ui_state_clicked>=0 && ui_state_clicked<STATE_COUNT &&
+        mx>=683+32*ui_state_clicked && mx<=707+32*ui_state_clicked ? (
+        ui_shift ? (
+          slice_state_valid(ui_state_clicked) ? (
+            slice_state_delete(ui_state_clicked);
+            ui_note(14);
+          );
+        ) : slice_state_valid(ui_state_clicked) ? (
+          slider241>=0.5 ? ui_note(16) : (
+            slice_state_recall(ui_state_clicked) ? (
+              ui_cache_dirty=1;
+              ui_note(13);
+            ) : ui_note(17);
+          );
+        ) : sample_frames>0 && !pending_new && !load_gui_pending ? (
+          // Saving an empty slot also resets the working arrangement, which is a
+          // structural edit: not allowed while skipped slices are hidden.
+          slider241<0.5 && ui_hide_skipped>=0.5 ? ui_note(34) : (
+          slice_state_capture(ui_state_clicked);
+          slider241>=0.5 ? (
+            // Saving is permitted while locked; no geometry reset.
+            ui_note(15);
+          ) : (
+            slice_state_reset_working();
+            ui_cache_dirty=1;
+            ui_note(12);
+          );
+          );
+        );
+      );
+    ) : ui_hit(948,56,62,22) ? (
+      ui_hide_skipped>=0.5 ? ui_note(33) : (ui_view_start=0;ui_view_span=1;ui_cache_dirty=1);
+    ) :
+    // Click divider merge icon, or drag boundary / audition waveform.
+    ui_hit(50,104,960,257) ? (
+      ui_note(0);
+      ui_hide_skipped>=0.5 ? (
+        // Collapsed view draws no dividers: a click only selects/auditions.
+        ui_hit(50,104,960,240) ? (
+          ui_shift ? ui_note(34) : (
+            ui_slot=skip_display_slot(mx);
+            selected=ui_slot;
+            ui_audition(my);
+          );
+        );
+      ) : (
+        ui_nearest=0;ui_near_dist=1000000000;
+        ui_draw_index=1;
+        loop(slider1-1,
+          ui_bound_x=ui_t_to_x(BOUND_BASE[ui_draw_index]);
+          ui_draw_distance=abs(mx-ui_bound_x);
+          ui_draw_distance<ui_near_dist ? (ui_nearest=ui_draw_index;ui_near_dist=ui_draw_distance;);
+          ui_draw_index+=1;
+        );
+        // Smaller divider grab radius, especially with 16/32 slices. The
+        // dedicated minus/merge control keeps a separate, easier hit radius.
+        ui_hit_width=max(2.5,min(5,960/ui_view_span/slider1*0.12));
+        ui_merge_width=max(6,ui_hit_width);
+        // Shift-click splits the slice under the cursor, even if another slice
+        // is selected and even when close to a divider's drag hit-area.
+        ui_shift && ui_hit(50,104,960,240) ? (
+          slider241<0.5 ? (
+            ui_unsnapped_t=ui_x_to_t(mx);
+            ui_slot=ui_find_slot(ui_unsnapped_t);
+            ui_t=ui_unsnapped_t;
+            ui_alt ? ui_was_snapped=0 : ui_t=ui_snap_t(ui_t);
+            // If snapping would leave the clicked slice or crowd its edge,
+            // use the exact click position instead of silently failing.
+            ui_minfrac=sample_frames>0 ? 2/sample_frames : 0.00001;
+            (ui_t<=BOUND_BASE[ui_slot]+ui_minfrac ||
+             ui_t>=BOUND_BASE[ui_slot+1]-ui_minfrac) ? (
+              ui_t=ui_unsnapped_t;
+              ui_was_snapped=0;
+            );
+            insert_boundary(ui_slot,ui_t) ? (
+              ui_last_boundary=ui_slot+1;
+              ui_last_snapped=ui_was_snapped;
+              history_push();ui_cache_dirty=1;
+            );
+          );
+        ) : ui_nearest>0 && ui_near_dist<=ui_merge_width && my>=343 && my<=362 && slider241<0.5 ? (
+          remove_boundary(ui_nearest) ? (history_push();ui_cache_dirty=1;);
+        ) : ui_nearest>0 && ui_near_dist<=ui_hit_width && my<342 && slider241<0.5 ? (
+          ui_active=1;ui_drag_index=ui_nearest;selected=ui_nearest-1;
+          ui_last_boundary=ui_nearest;stop_pending=1;
+        ) : ui_hit(50,104,960,240) ? (
+          ui_slot=skip_display_slot(mx);
+          selected=ui_slot;
+          ui_audition(my);
+        );
+      );
+    ) :
+    // Selected-slice header and mode switches
+    ui_hit(200,408,104,18) ? ui_toggle_slider(243) :
+    ui_hit(312,408,80,18) ? (ui_edit_all=1-ui_edit_all;) :
+    ui_hit(256,444,136,22) ? (
+      ui_edit(3,REVERSE_BASE[selected]>=0.5?0:1);
+      ui_end_edit(3);history_push();ui_cache_dirty=1;
+    ) : ui_hit(256,476,136,22) ? (
+      ui_edit(4,mx<324?0:1);
+      ui_end_edit(4);history_push();
+    ) : ui_hit(256,501,136,18) ? (
+      // Per-slice 1/8, 1/16, 1/32 stutter division (tempo-relative).
+      // EDIT ALL applies the absolute choice to every slice.
+      stutter_gui_rate_change(mx<285?-1:mx>361?1:0);
+    ) : ui_hit(32,516,76,18) ? (
+      ui_val=FADE_IN_BASE[selected]>0?0:max(0.1,FADE_IN_LAST_BASE[selected]);
+      ui_edit(5,ui_val);ui_end_edit(5);history_push();
+    ) : ui_hit(32,542,76,18) ? (
+      ui_val=FADE_OUT_BASE[selected]>0?0:max(0.1,FADE_OUT_LAST_BASE[selected]);
+      ui_edit(6,ui_val);ui_end_edit(6);history_push();
+    ) :
+    // Drag-enabled knobs and faders
+    ui_hit(36,446,48,53) ? (ui_active=2;ui_drag_val=GAIN_BASE[selected];) :
+    ui_hit(108,446,48,53) ? (ui_active=3;ui_drag_val=PAN_BASE[selected];) :
+    ui_hit(180,446,48,53) ? (ui_active=4;ui_drag_val=PITCH_BASE[selected];) :
+    ui_hit(120,521,180,20) ? (ui_active=5;) :
+    ui_hit(120,546,180,20) ? (ui_active=6;) :
+    // IR section
+    ui_hit(544,408,108,18) ? ui_toggle_slider(14) :
+    ui_hit(606,519,48,16) && ir_frames>0 ? (
+      atomic_set(ir_clear_request,1);
+      ui_note(19);
+    ) :
+    ui_hit(428,446,48,52) ? (ui_active=7;ui_drag_val=slider15;) :
+    ui_hit(500,446,48,52) ? (ui_active=8;ui_drag_val=slider16;) :
+    // Output controls
+    ui_hit(692,444,64,22) ? (ui_toggle_slider(9);reset_output_effects();) :
+    ui_hit(692,476,64,22) ? (ui_toggle_slider(10);reset_output_effects();) :
+    ui_hit(764,444,104,22) ? ui_step_bits(mx,mx<816?-1:1) :
+    ui_hit(764,476,104,22) ? ui_step_rate(mx,mx<816?-1:1) :
+    ui_hit(890,446,48,52) ? (ui_active=9;ui_drag_val=slider11;) :
+    ui_hit(972,446,48,52) ? (ui_active=10;ui_drag_val=slider4;) :
+    ui_hit(952,516,76,22) ? ui_toggle_slider(242) :
+    // Themes: click next, Shift-click previous.
+    ui_hit(1002,569,29,26) ? (
+      ui_theme=(ui_theme+(ui_shift?UI_THEME_COUNT-1:1))%UI_THEME_COUNT;ui_cache_dirty=1;
+    );
+  );
+);
+// Drag controls: low-pitched preview click is not a permanent parameter edit.
+ui_held && !export_active ? (
+  ui_active==1 && ui_hide_skipped<0.5 && slider241<0.5 && ui_drag_index>0 && ui_drag_index<slider1 ? (
+    ui_minfrac=max(2/max(1,sample_frames),2/960*ui_view_span);
+    ui_lo=BOUND_BASE[ui_drag_index-1]+ui_minfrac;
+    ui_hi=BOUND_BASE[ui_drag_index+1]-ui_minfrac;
+    ui_hi>ui_lo ? (
+      ui_t=max(ui_lo,min(ui_hi,ui_x_to_t(mx)));
+      ui_alt ? ui_was_snapped=0 : ui_t=ui_snap_t(ui_t);
+      ui_t=max(ui_lo,min(ui_hi,ui_t));
+      abs(ui_t-BOUND_BASE[ui_drag_index])>0.00000001 ? (
+        BOUND_BASE[ui_drag_index]=ui_t;
+        ui_cache_dirty=1;ui_changed=1;
+        ui_last_boundary=ui_drag_index;
+        ui_last_snapped=ui_was_snapped;
+      );
+    );
+  );
+  (ui_active>=2 && ui_active<=4) ? (
+    ui_delta=(ui_drag_start_y-my);
+    ui_active==2 ? (
+      ui_val=max(0,min(2,ui_drag_val+ui_delta/90));
+      ui_field=0;ui_val=floor(ui_val*1000+0.5)/10;
+    ) : ui_active==3 ? (
+      ui_val=max(-1,min(1,ui_drag_val+ui_delta/90));
+      ui_field=1;ui_val=floor(ui_val*1000+0.5)/10;
+    ) : (
+      ui_val=max(-12,min(12,floor(ui_drag_val+ui_delta/7+0.5)));
+      ui_field=2;
+    );
+    abs(ui_val-slider(17+selected*7+ui_field))>0.00001 ? (
+      ui_edit(ui_field,ui_val);ui_changed=1;
+    );
+  );
+  (ui_active==5 || ui_active==6) ? (
+    ui_val=max(0.1,min(50,floor((mx-120)/180*500+0.5)/10));
+    ui_field=ui_active==5?5:6;
+    abs(ui_val-slider(17+selected*7+ui_field))>0.00001 ? (
+      ui_edit(ui_field,ui_val);ui_changed=1;
+    );
+  );
+  ui_active>=7 && ui_active<=10 ? (
+    ui_delta=ui_drag_start_y-my;
+    ui_active==7 ? (ui_id=15;ui_val=max(0,min(100,floor(ui_drag_val+ui_delta+0.5)));) :
+    ui_active==8 ? (ui_id=16;ui_val=max(-24,min(24,floor((ui_drag_val+ui_delta*0.35)*10+0.5)/10));) :
+    ui_active==9 ? (ui_id=11;ui_val=max(0,min(100,floor(ui_drag_val+ui_delta+0.75)));) :
+                    (ui_id=4;ui_val=max(-24,min(12,floor((ui_drag_val+ui_delta*0.35)*10+0.5)/10)););
+    abs(ui_val-slider(ui_id))>0.00001 ? (
+      slider(ui_id)=ui_val;slider_automate(slider(ui_id));ui_changed=1;
+    );
+  );
+);
+ui_release ? (
+  (ui_active>=2 && ui_active<=6) ? ui_end_edit(ui_active==2?0:ui_active==3?1:ui_active==4?2:ui_active==5?5:6);
+  ui_active==7 ? slider_automate(slider15,1);
+  ui_active==8 ? slider_automate(slider16,1);
+  ui_active==9 ? slider_automate(slider11,1);
+  ui_active==10 ? slider_automate(slider4,1);
+  ui_changed ? history_push();
+  ui_active=0;ui_drag_index=0;ui_changed=0;
+);
+ui_old=ui_held;
+ui_middle_old=ui_middle;
+selected=max(0,min(slider1-1,selected));
+host_unlock_gfx();
+// Hovered divider information is informative, not an editing operation.
+ui_hit(50,104,960,240) && ui_active!=1 && ui_hide_skipped<0.5 ? (
+  ui_hover_d=1000000;ui_hover_i=0;ui_draw_index=1;
+  loop(slider1-1,
+    ui_draw_distance=abs(mx-ui_t_to_x(BOUND_BASE[ui_draw_index]));
+    ui_draw_distance<ui_hover_d ? (ui_hover_d=ui_draw_distance;ui_hover_i=ui_draw_index;);
+    ui_draw_index+=1;
+  );
+  ui_hover_d<=8 ? ui_last_boundary=ui_hover_i;
+);
+// Draw directly into the output framebuffer at real window resolution.
+// This preserves sharp text at non-integer UI scales.
+ui_cache_dirty ? ui_make_cache();
+gfx_dest=-1;
+gfx_clear=-1;
+ui_col(0,1);gfx_rect(0,0,gfx_w,gfx_h);
+// Vice / Dusk: blit the 2120x1200 chassis plate into the 1060x600 layout.
+// Other themes keep the solid fill; their labels are drawn below.
+ui_theme_neutral() ? ui_blit_bg(ui_theme==6 ? 27 : 24) : ui_px_rect(0,0,1060,600);
+// Wordmark, subtitle and piano logo are baked on the plates; the version
+// string never is (see bs_version).
+ui_theme_neutral() ? (
+  // Plates carry no version text; draw it where the generators reserve it.
+  ui_font(10,1);ui_col(4,1);gfx_x=ui_tx(202);gfx_y=ui_ty(37);gfx_drawstr(#bs_version);
+) : (
+  ui_font(18,0);ui_col(1,1);
+  gfx_x=ui_tx(76);gfx_y=ui_ty(19);gfx_drawstr("BEATSUSHI");
+  ui_font(11,0);ui_col(2,1);
+  gfx_x=ui_tx(204);gfx_y=ui_ty(26);gfx_drawstr("CREATIVE SAMPLER");
+  ui_font(11,1);ui_col(2,1);gfx_x=ui_tx(314);gfx_y=ui_ty(26);gfx_drawstr(#bs_version);
+  ui_draw_index=0;
+  loop(5,
+    ui_col(8,0.24);ui_px_rect(34+7*ui_draw_index,20,6,22);
+    ui_col(5,1);ui_px_rect(32+7*ui_draw_index,18,6,22);
+    ui_draw_index+=1;
+  );
+  ui_col(1,1);ui_px_rect(36,18,4,12);ui_px_rect(43,18,4,12);ui_px_rect(57,18,4,12);
+);
+// Header commands (Lua companion remains necessary for browse / export).
+ui_asset_button(0,368,20,100,24,export_active);
+ui_asset_button(4,476,20,84,24,export_active);
+ui_asset_button(8,576,20,56,24,slider241>=0.5 || ui_hide_skipped>=0.5);
+ui_asset_button(12,640,20,56,24,slider241>=0.5 || ui_hide_skipped>=0.5);
+ui_col(2,1);ui_font(10,1);
+sample_frames>0 ? (
+  // Compact filename: the full name remains available in REAPER/Lua.
+  gfx_x=ui_tx(730);gfx_y=ui_ty(27);
+  sample_channels==2 ? (
+    gfx_printf("%.25s | STEREO | %.1f kHz | %.2f s",#sample_name,sample_rate/1000,sample_frames/sample_rate);
+  ) : (
+    gfx_printf("%.25s | MONO | %.1f kHz | %.2f s",#sample_name,sample_rate/1000,sample_frames/sample_rate);
+  );
+) : (
+  gfx_x=ui_tx(790);gfx_y=ui_ty(27);gfx_drawstr("DROP A WAV TO BEGIN");
+);
+
+// Compact capture toolbar. Audio is captured at the track input before
+// BeatSushi writes outputs; monitoring remains off to avoid doubled signals.
+!ui_theme_neutral() ? (
+  ui_col(2,1);ui_font(9,1);
+  gfx_x=ui_tx(657);gfx_y=ui_ty(88);gfx_drawstr("INPUT");
+  ui_btn(698,83,94,19,0);
+  ui_btn(797,83,92,19,0);
+  ui_btn(896,83,59,19,atomic_get(rec_owner)>0);
+  ui_btn(961,83,49,19,0);
+) : (
+  // Neutral chrome: mode/thr are empty wells; rec/cancel have baked labels.
+  ui_atlas(57,698,83);
+  ui_atlas(58,797,83);
+  rec_status==2 ? ui_rec_id=63 :
+  rec_status==1 ? ui_rec_id=62 :
+  atomic_get(rec_owner)>0 ? ui_rec_id=64 :
+  rec_mode==0 ? ui_rec_id=59 : ui_rec_id=60;
+  ui_atlas(ui_rec_id,896,83);
+  ui_atlas(65+(ui_hit(961,83,49,19)?((mouse_cap&1)?2:1):0),961,83);
+);
+// Vice/Dusk draw these two labels on light gray wells: dark ink, not light.
+ui_col(ui_theme_neutral()?6:1,1);ui_font(9,1);
+gfx_x=ui_tx(705);gfx_y=ui_ty(86);
+rec_mode==0 ? gfx_drawstr("MANUAL") : rec_mode==1 ? gfx_drawstr("TRIGGER") : gfx_drawstr("TRANSP");
+gfx_x=ui_tx(799);gfx_y=ui_ty(86);
+gfx_printf("THR %ddB",rec_threshold_db);
+!ui_theme_neutral() ? (
+  gfx_x=ui_tx(903);gfx_y=ui_ty(86);
+  rec_status==2 ? gfx_drawstr("STOP") : rec_status==1 ? gfx_drawstr("WAIT") :
+    atomic_get(rec_owner)>0 ? gfx_drawstr("ARMING") : rec_mode==0 ? gfx_drawstr("REC") : gfx_drawstr("ARM");
+  gfx_x=ui_tx(969);gfx_y=ui_ty(86);gfx_drawstr("X");
+  rec_status==2 ? (
+    ui_col(13,1);ui_px_circle(891,92,2.8,1);
+  );
+);
+
+// Waveform tool row. No overview strip or top divider handles in draft v3.
+ui_atlas(43,50,56);
+ui_font(11,1);ui_col(1,1);gfx_x=ui_tx(141);gfx_y=ui_ty(61);gfx_printf("%d",slider1);
+ui_asset_button(16,200,56,88,22,slider241>=0.5 || ui_hide_skipped>=0.5);
+ui_atlas(24+(ui_snap>=0.5),296,56);
+// Divider information: label, time, and short snap status.
+ui_col(2,1);ui_font(10,0);gfx_x=ui_tx(412);gfx_y=ui_ty(62);
+ui_last_boundary>0 && ui_hide_skipped<0.5 ? (
+  gfx_printf("DIVIDER %02d",ui_last_boundary);
+  sample_frames>0 ? (
+    gfx_x=ui_tx(489);gfx_y=ui_ty(62);ui_font(10,1);
+    gfx_printf("%02d:%06.3f",floor(BOUND_BASE[ui_last_boundary]*sample_frames/sample_rate/60),
+                  (BOUND_BASE[ui_last_boundary]*sample_frames/sample_rate)-60*floor(BOUND_BASE[ui_last_boundary]*sample_frames/sample_rate/60)); // not '%': EEL2 truncates it to integers
+  );
+);
+// View toggle: open eye = full waveform, slashed eye = collapsed view (only
+// playable slices). Vice and Dusk use atlas sprites 74-77 (open/closed x
+// normal/hover); the classic themes draw a small vector eye.
+ui_theme_neutral() ? (
+  ui_atlas(74+(ui_hide_skipped>=0.5?2:0)+(ui_hit(600,54,28,26)?1:0),600,54);
+) : (
+  ui_col(8,0.25);ui_px_circle(615+2,69+2,9,1);
+  ui_col(5,1);ui_px_circle(615,67,9,1);
+  ui_col(1,1);ui_px_arc(615,67,8,0.40,2.75);
+  ui_px_arc(615,67,8,3.50,5.88);
+  ui_px_circle(615,67,3.2,1);
+  ui_hide_skipped>=0.5 ? (
+    ui_col(7,1);ui_px_line(606,76,624,58);
+  );
+);
+// Icons are rendered from the user-supplied SVGs at fourfold source resolution.
+ui_icon(ui_theme,slider241>=0.5?1:0,640,55,24,24);
+// Slice State Slots: light squares are empty; green/saved squares are occupied.
+ui_state_draw_i=0;
+loop(STATE_COUNT,
+  ui_state_draw_x=683+32*ui_state_draw_i;
+  ui_theme_neutral() ? (
+    ui_atlas(!slice_state_valid(ui_state_draw_i)?69:(ui_hit(ui_state_draw_x,56,24,22)?71:70),ui_state_draw_x,56);
+  ) : (
+    ui_col(8,0.32);ui_fill_round(ui_state_draw_x+2,59,24,22,3);
+    ui_col(slice_state_valid(ui_state_draw_i)?14:5,1);
+    ui_fill_round(ui_state_draw_x,56,24,22,3);
+    ui_col(1,0.65);ui_px_roundrect(ui_state_draw_x,56,24,22,3);
+  );
+  ui_font(10,1);ui_col(1,1);
+  gfx_x=ui_tx(ui_state_draw_x+9);gfx_y=ui_ty(62);
+  gfx_printf("%d",ui_state_draw_i+1);
+  ui_state_draw_i+=1;
+);
+ui_font(10,0);ui_col(2,1);gfx_x=ui_tx(882);gfx_y=ui_ty(62);
+ui_hide_skipped>=0.5 ? gfx_drawstr("COMPACT") : gfx_printf("ZOOM %.1fx",1/ui_view_span);
+ui_asset_button(20,948,56,62,22,ui_hide_skipped>=0.5);
+
+// ---- Floating waveform with cached soft shadow. No visible frame. ----
+// Pitch-zone labels stay outside the waveform. The zone and zero lines are
+// drawn AFTER the silhouette, so loaded samples cannot obscure them.
+!ui_theme_neutral() ? (
+  ui_col(3,0.8);ui_font(9,1);
+  gfx_x=ui_tx(25);gfx_y=ui_ty(103);gfx_drawstr("+12");
+  gfx_x=ui_tx(34);gfx_y=ui_ty(219);gfx_drawstr("0");
+  gfx_x=ui_tx(25);gfx_y=ui_ty(336);gfx_drawstr("-12");
+);
+// Shadow is derived from the actual view-dependent waveform silhouette.
+// Three soft layers emulate a blur while keeping rendering independent of
+// graphics driver-specific alpha behavior and not using external PNGs.
+sample_frames>0 ? (
+  ui_draw_index=0;
+  loop(960,
+    ui_draw_amplitude=max(0.7,104*sqrt((UI_MAG_BASE+ui_draw_index)[0]));
+    ui_col(8,0.045);ui_px_rect(50+ui_draw_index+6,224-ui_draw_amplitude+8-4,3,ui_draw_amplitude*2+8);
+    ui_col(8,0.055);ui_px_rect(50+ui_draw_index+6,224-ui_draw_amplitude+8-2,2,ui_draw_amplitude*2+4);
+    ui_col(8,0.095);ui_px_rect(50+ui_draw_index+6,224-ui_draw_amplitude+8,1,ui_draw_amplitude*2);
+    ui_draw_index+=1;
+  );
+  // Selected and MIDI-triggered regions; both are independent of playheads.
+  ui_draw_index=0;
+  loop(slider1,
+    ui_draw_left=max(50,skip_display_left(ui_draw_index));
+    ui_draw_right=min(1010,skip_display_right(ui_draw_index));
+    ui_draw_right>ui_draw_left && FLASH_BASE[ui_draw_index]>0 ? (
+      ui_col(11,0.25*min(1,FLASH_BASE[ui_draw_index]/max(1,srate*0.23)));
+      ui_px_rect(ui_draw_left,104,ui_draw_right-ui_draw_left,240);
+    );
+    ui_draw_index+=1;
+  );
+  // Solid waveform drawn at DEVICE-PIXEL resolution. The previous logical
+  // 1px gfx_rect columns became <1 device pixel when the window was scaled
+  // down: anti-aliasing left seams and could make the waveform disappear.
+  // Each physical x-column is filled exactly once, with no fractional gaps.
+  // Keep the existing 960-bin view cache, reverse mapping and shadow.
+  ui_pixel_start=ceil(ui_tx(50));
+  ui_pixel_end=floor(ui_tx(1010));
+  ui_wave_y_min=ceil(ui_ty(104));
+  ui_wave_y_max=floor(ui_ty(344));
+  ui_pixel_x=ui_pixel_start;
+  ui_last_drawn_slot=-1;
+  loop(max(0,ui_pixel_end-ui_pixel_start),
+    ui_wave_u=max(0,min(959,(ui_pixel_x+0.5-ui_tx(50))/ui_scale-0.5));
+    ui_wave_idx=floor(ui_wave_u);
+    ui_wave_idx_next=min(959,ui_wave_idx+1);
+    ui_wave_frac=ui_wave_u-ui_wave_idx;
+    ui_wave_v=(UI_MAG_BASE+ui_wave_idx)[0]*(1-ui_wave_frac)
+             +(UI_MAG_BASE+ui_wave_idx_next)[0]*ui_wave_frac;
+    ui_wave_amp=max(0.75,104*sqrt(max(0,ui_wave_v)));
+    ui_top_pixel=max(ui_wave_y_min,floor(ui_ty(224-ui_wave_amp)));
+    ui_bottom_pixel=min(ui_wave_y_max,ceil(ui_ty(224+ui_wave_amp)));
+    ui_draw_slot=(UI_SLICE_BASE+ui_wave_idx)[0];
+    ui_draw_slot!=ui_last_drawn_slot ? (
+      ui_col(ui_hide_skipped<0.5 && SKIP_BASE[ui_draw_slot]>=0.5 ? 3 : ui_draw_slot==selected?9:4,ui_hide_skipped<0.5 && SKIP_BASE[ui_draw_slot]>=0.5?0.28:1);
+      ui_last_drawn_slot=ui_draw_slot;
+    );
+    ui_bottom_pixel>ui_top_pixel ? (
+      gfx_rect(ui_pixel_x,ui_top_pixel,1,ui_bottom_pixel-ui_top_pixel);
+    );
+    ui_pixel_x+=1;
+  );
+  // At high zoom, overlay a true sample trace and points for zero crossing.
+  ui_hide_skipped<0.5 && sample_frames*ui_view_span<=960*3 ? (
+    ui_prev=0;ui_last_x=0;ui_last_y=0;
+    ui_draw_index=0;
+    loop(960,
+      ui_draw_time=ui_view_start+ui_draw_index/960*ui_view_span;
+      ui_draw_slot=ui_find_slot(ui_draw_time);
+      ui_draw_source=REVERSE_BASE[ui_draw_slot]>=0.5 ? BOUND_BASE[ui_draw_slot]+BOUND_BASE[ui_draw_slot+1]-ui_draw_time : ui_draw_time;
+      ui_draw_frame=max(0,min(sample_frames-1,floor(ui_draw_source*sample_frames)));
+      ui_draw_sample=(active_sample_base+ui_draw_frame*sample_channels)[0];
+      // For stereo, show L as the detailed trace and envelope from both.
+      ui_draw_y=224-max(-1,min(1,ui_draw_sample))*104;
+      ui_col(ui_draw_slot==selected?9:1,1);
+      ui_prev ? ui_px_line(ui_last_x,ui_last_y,50+ui_draw_index,ui_draw_y);
+      sample_frames*ui_view_span<=120 ? ui_px_circle(50+ui_draw_index,ui_draw_y,1.6,1);
+      ui_last_x=50+ui_draw_index;ui_last_y=ui_draw_y;ui_prev=1;
+      ui_draw_index+=1;
+    );
+  );
+);
+// Draw the native-speed zone and 0 line on TOP of the waveform so their
+// feedback remains visible on dense/loud material and in all six themes.
+ui_col(5,0.68);ui_px_line(50,211,1010,211);
+ui_col(5,0.68);ui_px_line(50,237,1010,237);
+ui_col(5,0.72);
+ui_draw_index=0;
+loop(140,
+  ui_px_line(50+ui_draw_index*7,224,53+ui_draw_index*7,224);
+  ui_draw_index+=1;
+);
+// Active playback cursor per slice; clip to the visible view.
+ui_draw_index=0;
+loop(slider1,
+  ACTIVE_BASE[ui_draw_index]>0 ? (
+    ui_draw_first=floor(BOUND_BASE[ui_draw_index]*sample_frames);
+    ui_draw_last=floor(BOUND_BASE[ui_draw_index+1]*sample_frames);
+    ui_draw_cursor_time=BOUND_BASE[ui_draw_index]+(REVERSE_BASE[ui_draw_index]>=0.5 ? (ui_draw_last-ui_draw_first-POS_BASE[ui_draw_index])/max(1,sample_frames) : POS_BASE[ui_draw_index]/max(1,sample_frames));
+    ui_draw_x=skip_display_cursor_x(ui_draw_index,ui_draw_cursor_time);
+    ui_draw_x>=50 && ui_draw_x<=1010 && (ui_hide_skipped<0.5 || SKIP_BASE[ui_draw_index]<0.5) ? (
+      ui_col(7,0.55);ui_px_line(ui_draw_x,113,ui_draw_x,339);
+    );
+  );
+  ui_draw_index+=1;
+);
+// Full view: divider handles remain editable. Compact view: draw only
+// discontinuity seams where hidden source material was removed, never handles.
+ui_hide_skipped>=0.5 ? (
+  ui_draw_prev=-1;ui_draw_index=0;
+  loop(slider1,
+    SKIP_BASE[ui_draw_index]<0.5 ? (
+      ui_draw_prev>=0 ? (
+        ui_draw_x=skip_display_left(ui_draw_index);
+        ui_col(8,0.40);ui_px_line(ui_draw_x+2,107,ui_draw_x+2,344);
+        ui_col(7,0.75);ui_px_line(ui_draw_x,106,ui_draw_x,344);
+      );
+      ui_draw_prev=ui_draw_index;
+    );
+    ui_draw_index+=1;
+  );
+) : (
+  ui_draw_index=1;
+  loop(slider1-1,
+    ui_draw_x=ui_t_to_x(BOUND_BASE[ui_draw_index]);
+    ui_draw_x>=50 && ui_draw_x<=1010 ? (
+      ui_col(8,0.25);ui_px_line(ui_draw_x+2,107,ui_draw_x+2,344);
+      ui_col(slider241>=0.5?3:1,1);
+      ui_px_line(ui_draw_x,102,ui_draw_x,345);
+      ui_theme_neutral() ? (ui_atlas(ui_hit(ui_draw_x-8,344,18,18)?73:72,ui_draw_x-8,344);) : (
+      ui_col(8,0.33);ui_px_circle(ui_draw_x+4,357,6,1);
+      ui_col(5,1);ui_px_circle(ui_draw_x,352,6,1);
+      ui_col(slider241>=0.5?3:1,1);ui_px_circle(ui_draw_x,352,6,0);
+      ui_px_line(ui_draw_x-3,352,ui_draw_x+3,352););
+    );
+    ui_draw_index+=1;
+  );
+);
+// Reverse symbols and Gate indicators float above their wave region.
+ui_draw_index=0;
+loop(slider1,
+  ui_draw_left=skip_display_left(ui_draw_index);ui_draw_right=skip_display_right(ui_draw_index);
+  (ui_hide_skipped<0.5 || SKIP_BASE[ui_draw_index]<0.5) && ui_draw_right>50 && ui_draw_left<1010 && ui_draw_right-ui_draw_left>23 ? (
+    // Reverse above Gate. Each casts a same-silhouette offset shadow;
+    // keeping the two markers on separate rows prevents overlap.
+    REVERSE_BASE[ui_draw_index]>=0.5 ? (
+      ui_draw_x=min(990,max(55,ui_draw_left+13));
+      ui_col(8,0.40);ui_px_triangle(ui_draw_x+15,118,ui_draw_x+15,134,ui_draw_x+1,126);
+      ui_col(12,1);ui_px_triangle(ui_draw_x+13,115,ui_draw_x+13,131,ui_draw_x-1,123);
+      ui_col(1,0.5);ui_px_line(ui_draw_x+13,115,ui_draw_x-1,123);
+    );
+    MODE_BASE[ui_draw_index]>=0.5 ? (
+      ui_draw_x=min(989,max(52,ui_draw_left+9));
+      ui_col(8,0.32);ui_fill_round(ui_draw_x+2,140,16,16,3);
+      ui_col(7,1);ui_fill_round(ui_draw_x,137,16,16,3);
+      ui_col(1,1);ui_px_roundrect(ui_draw_x,137,16,16,3);
+      ui_font(11,0);gfx_x=ui_tx(ui_draw_x+4);gfx_y=ui_ty(138);gfx_drawstr("G");
+    );
+  );
+  ui_draw_index+=1;
+);
+// Slice-number and white-key labels, adapted for 32 narrow regions.
+ui_font(11,0);
+ui_draw_index=0;
+loop(slider1,
+  ui_draw_left=skip_display_left(ui_draw_index);ui_draw_right=skip_display_right(ui_draw_index);
+  ui_draw_x=(ui_draw_left+ui_draw_right)/2;
+  (ui_hide_skipped<0.5 || SKIP_BASE[ui_draw_index]<0.5) && ui_draw_right>50 && ui_draw_left<1010 && ui_draw_x>=50 && ui_draw_x<=1010 ? (
+    ui_draw_order=skip_slot_to_order(ui_draw_index);
+    ui_col(SKIP_BASE[ui_draw_index]>=0.5?3:ui_draw_index==selected?9:3,1);
+    ui_draw_right-ui_draw_left>=48 ? (
+      ui_font(10,1);gfx_x=ui_tx(ui_draw_x-24);gfx_y=ui_ty(364);gfx_printf("%02d",ui_draw_index+1);
+      ui_font(12,0);gfx_x=ui_tx(ui_draw_x+2);gfx_y=ui_ty(360);
+      ui_draw_order>=0 ? gfx_printf("%c%d",ui_note_letter(ui_draw_order),4+floor(ui_draw_order/7)) : gfx_drawstr("--");
+    ) : (
+      ui_font(8,0);gfx_x=ui_tx(ui_draw_x-6);gfx_y=ui_ty(365);
+      ui_draw_order>=0 ? gfx_printf("%c%d",ui_note_letter(ui_draw_order),4+floor(ui_draw_order/7)) : gfx_drawstr("--");
+    );
+  );
+  ui_draw_index+=1;
+);
+// Hover callout only for narrow visible slices; never blocks the hit region.
+ui_hit(50,104,960,240) && sample_frames>0 ? (
+  ui_hover_slot=skip_display_slot(mx);
+  ui_hxl=skip_display_left(ui_hover_slot);
+  ui_hxr=skip_display_right(ui_hover_slot);
+  ui_hxr-ui_hxl<48 ? (
+    ui_hx=max(51,min(926,mx+8));
+    ui_col(1,0.95);ui_fill_round(ui_hx,380,82,19,3);
+    ui_col(5,1);ui_font(10,1);
+    gfx_x=ui_tx(ui_hx+7);gfx_y=ui_ty(383);
+    ui_hover_order=skip_slot_to_order(ui_hover_slot);
+    ui_hover_order>=0 ? gfx_printf("%02d  %c%d",ui_hover_slot+1,ui_note_letter(ui_hover_order),4+floor(ui_hover_order/7)) : gfx_printf("%02d SKIP",ui_hover_slot+1);
+  );
+);
+// ---- Lower selected-slice / IR / output groups; no enclosing panels. ----
+!ui_theme_neutral() ? (ui_font(11,0);ui_col(9,1);ui_px_rect(32,410,4,12););
+ui_font(11,0);ui_col(1,1);gfx_x=ui_tx(42);gfx_y=ui_ty(409);
+ui_selected_order=skip_slot_to_order(selected);
+ui_selected_order>=0 ? gfx_printf("SLICE %02d  -  %c%d",selected+1,ui_note_letter(ui_selected_order),4+floor(ui_selected_order/7)) : gfx_printf("SLICE %02d  -  SKIPPED",selected+1);
+ui_atlas(26+(slider243>=0.5),200,408);
+ui_atlas(28+(ui_edit_all>=0.5),312,408);
+// Three independent slice knobs. PAN/PITCH are center-zero (bipolar strip on Vice).
+ui_knob(60,470,GAIN_BASE[selected]/2);
+ui_knob_bipolar(132,470,(PAN_BASE[selected]+1)/2);
+ui_knob_bipolar(204,470,(PITCH_BASE[selected]+12)/24);
+!ui_theme_neutral() ? (
+  ui_font(10,0);ui_col(2,1);
+  gfx_x=ui_tx(44);gfx_y=ui_ty(432);gfx_drawstr("GAIN");
+  gfx_x=ui_tx(118);gfx_y=ui_ty(432);gfx_drawstr("PAN");
+  gfx_x=ui_tx(188);gfx_y=ui_ty(432);gfx_drawstr("PITCH");
+);
+ui_font(10,1);ui_col(1,1);
+gfx_x=ui_tx(43);gfx_y=ui_ty(500);gfx_printf("%.0f%%",GAIN_BASE[selected]*100);
+gfx_x=ui_tx(124);gfx_y=ui_ty(500);
+abs(PAN_BASE[selected])<0.001 ? gfx_drawstr("C") : gfx_printf("%+.0f",PAN_BASE[selected]*100);
+gfx_x=ui_tx(190);gfx_y=ui_ty(500);gfx_printf("%+.0f st",PITCH_BASE[selected]);
+ui_atlas(30+(REVERSE_BASE[selected]>=0.5),256,444);
+ui_atlas(MODE_BASE[selected]>=0.5?40:39,256,476);
+// Per-slice fades. Zero is OFF; remembered last nonzero time is preserved.
+// Stutter-rate indicator (GUI-only per-slice parameter).
+ui_theme_neutral() ? (
+  ui_atlas(52,256,501);
+) : (
+  ui_col(8,0.28);ui_fill_round(258,504,136,18,3);
+  ui_col(5,1);ui_fill_round(256,501,136,18,3);
+  ui_col(1,1);ui_font(10,1);
+  gfx_x=ui_tx(263);gfx_y=ui_ty(505);gfx_drawstr("<");
+  gfx_x=ui_tx(376);gfx_y=ui_ty(505);gfx_drawstr(">");
+);
+ui_col(1,1);ui_font(10,1);
+gfx_x=ui_tx(289);gfx_y=ui_ty(504);
+// The value shown here is the EFFECTIVE division for the most recently
+// active CC1/stutter channel. Saved slice values are never overwritten by CC1.
+ui_mod_display_ch=max(0,min(15,floor(stut_ui_channel)));
+ui_mod_active=STUT_MOD_BASE[ui_mod_display_ch]>=0;
+ui_effective_stut=ui_mod_active ? STUT_MOD_BASE[ui_mod_display_ch] : STUT_RATE_BASE[selected];
+ui_effective_stut<0.5 ? gfx_drawstr("STUT 1/8") :
+ui_effective_stut<1.5 ? gfx_drawstr("STUT 1/16") : gfx_drawstr("STUT 1/32");
+ui_mod_active ? (
+  ui_col(7,1);ui_font(8,1);
+  gfx_x=ui_tx(360);gfx_y=ui_ty(506);gfx_drawstr("M");
+);
+// Dynamic fade values and thumb positions are drawn above the original
+// SVG-derived track/label artwork. The knob renderer remains procedural.
+FADE_IN_BASE[selected]>0 ? (
+  ui_atlas(46,32,516);
+  ui_atlas(48,115+180*FADE_IN_BASE[selected]/50,516);
+) : ui_atlas(47,32,516);
+FADE_OUT_BASE[selected]>0 ? (
+  ui_atlas(49,32,542);
+  ui_atlas(51,115+180*FADE_OUT_BASE[selected]/50,542);
+) : ui_atlas(50,32,542);
+ui_font(10,1);ui_col(1,1);
+FADE_IN_BASE[selected]>0 ? (
+  gfx_x=ui_tx(319);gfx_y=ui_ty(526);gfx_printf("%.1f ms",FADE_IN_BASE[selected]);
+);
+FADE_OUT_BASE[selected]>0 ? (
+  gfx_x=ui_tx(319);gfx_y=ui_ty(550);gfx_printf("%.1f ms",FADE_OUT_BASE[selected]);
+);
+
+// IR model section: custom WAV drop, fixed mix and trim, ON/BYPASS switch.
+!ui_theme_neutral() ? (
+  ui_col(7,1);ui_px_rect(424,410,4,12);
+  ui_col(1,1);ui_font(11,0);gfx_x=ui_tx(434);gfx_y=ui_ty(409);gfx_drawstr("IR");
+);
+ui_atlas(slider14>=0.5?41:42,544,408);
+ui_knob(452,470,slider15/100);
+ui_knob_bipolar(524,470,(slider16+24)/48);
+!ui_theme_neutral() ? (
+  ui_font(10,0);ui_col(2,1);gfx_x=ui_tx(440);gfx_y=ui_ty(432);gfx_drawstr("MIX");
+  gfx_x=ui_tx(510);gfx_y=ui_ty(432);gfx_drawstr("TRIM");
+);
+ui_font(10,1);ui_col(1,1);gfx_x=ui_tx(438);gfx_y=ui_ty(500);gfx_printf("%.0f%%",slider15);
+gfx_x=ui_tx(498);gfx_y=ui_ty(500);gfx_printf("%+.1fdB",slider16);
+// Outline is a recessed file slot. Vice bakes the empty well on the plate.
+!ui_theme_neutral() ? (
+  ui_col(2,0.9);ui_px_roundrect(558,438,100,74,6);
+  ui_draw_index=0;
+  loop(10,
+    ui_px_line(563+ui_draw_index*9,438,568+ui_draw_index*9,438);
+    ui_px_line(563+ui_draw_index*9,512,568+ui_draw_index*9,512);
+    ui_draw_index+=1;
+  );
+);
+ir_frames>0 ? (
+  // Device-pixel IR thumbnail survives fractional scaling below 1x.
+  ui_draw_ir_thumbnail();
+) : (
+  ui_font(10,0);ui_col(2,1);
+  gfx_x=ui_tx(578);gfx_y=ui_ty(455);gfx_drawstr("DROP IR");
+  gfx_x=ui_tx(576);gfx_y=ui_ty(468);gfx_drawstr("WAV HERE");
+);
+ui_col(ir_error>0?13:ir_frames>0?14:3,1);ui_px_circle(568,504,3,1);
+ui_font(9,1);ui_col(2,1);gfx_x=ui_tx(576);gfx_y=ui_ty(499);
+ir_frames>0 ? (
+  ir_channels==2 ? gfx_printf("ST %.0fms",ir_frames*1000/max(1,ir_sample_rate)) :
+                   gfx_printf("MO %.0fms",ir_frames*1000/max(1,ir_sample_rate));
+) : gfx_drawstr("NONE");
+ui_font(9,1);ui_col(2,1);gfx_x=ui_tx(424);gfx_y=ui_ty(525);
+ir_frames>0 ? gfx_printf("IR: %.27s",#ir_name) : gfx_drawstr("IR: No impulse response loaded");
+ir_frames>0 ? (
+  ui_theme_neutral() ? (
+    ui_atlas(53+(ui_hit(605,518,48,16)?((mouse_cap&1)?2:1):0),605,518);
+  ) : (
+    ui_col(8,0.30);ui_fill_round(607,520,48,16,3);
+    ui_col(5,1);ui_fill_round(605,518,48,16,3);
+    ui_col(1,1);ui_font(9,1);
+    gfx_x=ui_tx(614);gfx_y=ui_ty(520);gfx_drawstr("CLEAR");
+  );
+);
+
+// OUTPUT processing (global); routing remains available via slider6 & Lua.
+!ui_theme_neutral() ? (
+  ui_col(7,1);ui_px_rect(692,410,4,12);
+  ui_col(1,1);ui_font(11,0);gfx_x=ui_tx(702);gfx_y=ui_ty(409);gfx_drawstr("OUTPUT");
+);
+ui_atlas(32+(slider9>=0.5),692,444);
+ui_atlas(34+(slider10>=0.5),692,476);
+ui_atlas(44,764,444);
+ui_atlas(45,764,476);
+ui_font(11,1);ui_col(1,1);
+gfx_x=ui_tx(801);gfx_y=ui_ty(449);gfx_printf("%d BIT",slider7);
+gfx_x=ui_tx(801);gfx_y=ui_ty(481);gfx_printf("%gk",nominal_rate/1000);
+ui_knob(914,470,slider11/100);
+ui_knob(996,470,(slider4+24)/36);
+!ui_theme_neutral() ? (
+  ui_font(10,0);ui_col(2,1);
+  gfx_x=ui_tx(883);gfx_y=ui_ty(432);gfx_drawstr("SATURATION");
+  gfx_x=ui_tx(969);gfx_y=ui_ty(432);gfx_drawstr("OUT GAIN");
+);
+ui_font(10,1);ui_col(1,1);
+gfx_x=ui_tx(905);gfx_y=ui_ty(500);gfx_printf("%.0f%%",slider11);
+gfx_x=ui_tx(973);gfx_y=ui_ty(500);gfx_printf("%+.1fdB",slider4);
+ui_atlas(slider242<0.5?36:(limiter_hot_samples>0?38:37),952,516);
+
+// ---- Status line, per-instance theme and simple shirt icon. ----
+// Notices and error messages expire after a few seconds, then the status
+// line returns to the normal summary. The newest message wins: a fresh notice
+// outranks an older error, and a new error clears the notice.
+load_error!=ui_seen_load_error ? (
+  ui_seen_load_error=load_error;
+  load_error>0 ? ui_note(0); // a new error outranks an older notice
+  ui_load_error_since=time_precise();
+);
+ir_error!=ui_seen_ir_error ? (
+  ui_seen_ir_error=ir_error;
+  ir_error>0 ? ui_note(0);
+  ui_ir_error_since=time_precise();
+);
+load_error>0 && time_precise()-ui_load_error_since>4 ? (
+  load_error=0;ui_seen_load_error=0;
+);
+ir_error>0 && time_precise()-ui_ir_error_since>4 ? (
+  ir_error=0;ui_seen_ir_error=0;
+);
+rec_error!=ui_seen_rec_error ? (
+  ui_seen_rec_error=rec_error;ui_rec_error_since=time_precise();
+  rec_error>0 ? ui_note(0);
+);
+// Diagnostic watchdog: distinguishes a silent/stopped FX chain from a
+// recorder bug without requiring a console or an external debugger.
+rec_status!=ui_rec_watch_status ? (
+  ui_rec_watch_status=rec_status;
+  ui_rec_watch_last_frames=rec_frames;
+  ui_rec_watch_last_callbacks=rec_input_callbacks;
+  ui_rec_watch_time=time_precise();
+);
+rec_status==2 && rec_frames!=ui_rec_watch_last_frames ? (
+  ui_rec_watch_last_frames=rec_frames;
+  ui_rec_watch_last_callbacks=rec_input_callbacks;
+  ui_rec_watch_time=time_precise();
+);
+
+rec_error>0 && time_precise()-ui_rec_error_since>4 ? (
+  rec_error=0;ui_seen_rec_error=0;
+);
+// Live notice (0 when none or expired); see ui_note().
+ui_msg=ui_notice>0 && time_precise()-ui_notice_time<4.5 ? ui_notice : 0;
+ui_font(10,1);
+ui_col(export_active?7:ui_msg==0&&(load_error>0||ir_error>0)?13:14,1);
+ui_px_circle(37,583,3.5,1);
+ui_col(ui_msg==0&&(load_error>0||ir_error>0)?13:1,1);
+gfx_x=ui_tx(46);gfx_y=ui_ty(576);
+export_active ? gfx_drawstr("Export transfer in progress; editing temporarily locked") :
+rec_status==2 ? (
+  time_precise()-ui_rec_watch_time>1.5 ? (
+    rec_input_callbacks>ui_rec_watch_last_callbacks ?
+      gfx_drawstr("REC STALLED: AUDIO CALLBACKS ACTIVE - REPORT THIS") :
+      gfx_drawstr("REC PAUSED: NO AUDIO PROCESSING - CHECK FX/RUN TRANSPORT");
+  ) : gfx_printf("RECORDING  %.1f / %.1f s  |  stereo input  |  cancel with X",
+     rec_frames/max(1,rec_rate),rec_max_frames/max(1,rec_rate));
+) :
+rec_status==1 ? gfx_drawstr("RECORD ARMED  -  waiting for trigger/transport; X to cancel") :
+rec_status==3 ? gfx_drawstr("Recording captured; waiting for audio-block handoff") :
+ui_msg==11 ? gfx_drawstr("Export timeout: unlocked. Retry with Lua companion") :
+ui_msg==1 ? gfx_drawstr("Start the companion Lua script for browsing/export") :
+ui_msg==2 ? gfx_drawstr("Opening WAV browser via Lua companion") :
+ui_msg==5 ? gfx_drawstr("Choose WAV/SFZ export destination in Lua companion") :
+ui_msg==7 ? gfx_drawstr("Sample loaded in this instance") :
+ui_msg==8 ? gfx_drawstr("Drop WAV on waveform; drop IR on dashed IR slot") :
+ui_msg==9 ? gfx_drawstr("Custom IR loaded") :
+ui_msg==10 ? gfx_drawstr("WAV decoded; switching at next audio block") :
+ui_msg==12 ? gfx_drawstr("Slice State saved; working slices reset to defaults (Undo to restore)") :
+ui_msg==13 ? gfx_drawstr("Slice State recalled (Undo to return to previous arrangement)") :
+ui_msg==14 ? gfx_drawstr("Slice State deleted") :
+ui_msg==15 ? gfx_drawstr("Slice State saved; dividers locked so no reset was performed") :
+ui_msg==16 ? gfx_drawstr("Unlock dividers before recalling a Slice State") :
+ui_msg==17 ? gfx_drawstr("Invalid saved Slice State; no changes made") :
+ui_msg==18 ? gfx_drawstr("Sample replacement cancelled; saved Slice States preserved") :
+ui_msg==19 ? gfx_drawstr("IR cleared: convolution bypassed; Mix and Trim reset") :
+ui_msg==20 ? gfx_drawstr("Rendering selected slice to REAPER timeline via Lua") :
+ui_msg==21 ? gfx_drawstr("Timeline render needs the running BeatSushi Lua companion") :
+ui_msg==22 ? gfx_drawstr("Stop REAPER playback/recording before rendering slices") :
+ui_msg==23 ? gfx_drawstr("Recording armed - waiting for an input trigger or transport") :
+ui_msg==24 ? gfx_drawstr("Recording cancelled; original sample preserved") :
+ui_msg==25 ? gfx_drawstr("Recorded audio loaded with eight equal slices") :
+ui_msg==26 ? gfx_drawstr("Capture blocked: a WAV transfer or export is active") :
+ui_msg==27 ? gfx_drawstr("Recording stopped without usable captured audio") :
+ui_msg==30 ? gfx_drawstr("Slice skipped (source audio preserved); white keys remapped") :
+ui_msg==31 ? gfx_drawstr("Slice restored; compact MIDI mapping updated") :
+ui_msg==32 ? gfx_drawstr("Cannot skip the final playable slice") :
+ui_msg==33 ? gfx_drawstr("Zoom unavailable while skipped slices are hidden; click the eye icon") :
+ui_msg==34 ? gfx_drawstr("Show skipped slices with the eye icon to edit dividers") :
+ui_msg==35 ? gfx_drawstr("Collapsed View: active slices only; boundaries preserved") :
+ui_msg==36 ? gfx_drawstr("Full waveform view restored") :
+load_error==1 ? gfx_drawstr("Could not open WAV") :
+load_error==2 ? gfx_drawstr("No usable WAV frames") :
+load_error==3 ? gfx_drawstr("Unsupported WAV format (mono/stereo required)") :
+load_error==4 ? gfx_drawstr("Rejected: over 30s or available WAV buffer; old sample preserved") :
+load_error==5 ? gfx_drawstr("WAV load or recording busy; retry") :
+ir_error==1 ? gfx_drawstr("IR could not be opened") :
+ir_error==2 ? gfx_drawstr("IR is empty or unreadable") :
+ir_error==3 ? gfx_drawstr("IR must be a mono/stereo WAV") :
+ir_error==4 ? gfx_drawstr("IR rejected: longer than 240ms or raw limit") :
+ir_error==5 ? gfx_drawstr("IR too long at host sample rate") :
+rec_error==2 ? gfx_drawstr("Recording too short or empty; original WAV preserved") :
+ui_hit(256,501,136,18) && !ui_confirm_wait ? (
+  ui_col(1,1);
+  ui_mod_active ? (
+    gfx_printf("Stutter: CC1 ch %d live=1/%d; stored=1/%d (M=live)",
+      ui_mod_display_ch+1,8*(2^ui_effective_stut),8*(2^STUT_RATE_BASE[selected]));
+  ) : (
+    gfx_printf("Stutter: stored=1/%d; move CC1 for temporary live override",
+      8*(2^STUT_RATE_BASE[selected]));
+  );
+) :
+sample_frames>0 ? (
+  gfx_printf("Loaded %.28s  |  %d active of %d slices  |  slice %d selected",#sample_name,skip_active_count(),slider1,selected+1);
+) : gfx_drawstr("Ready - drag a WAV onto the waveform");
+// Theme name aligned to right of the shirt.
+ui_theme==0 ? strcpy(#ui_theme_label,"LCD CLASSIC") :
+ui_theme==1 ? strcpy(#ui_theme_label,"MIDNIGHT") :
+ui_theme==2 ? strcpy(#ui_theme_label,"CREAM") :
+ui_theme==3 ? strcpy(#ui_theme_label,"BLUEPRINT") :
+ui_theme==4 ? strcpy(#ui_theme_label,"GRAPHITE") :
+ui_theme==5 ? strcpy(#ui_theme_label,"VICE") : strcpy(#ui_theme_label,"DUSK");
+ui_font(9,0);ui_col(3,1);
+gfx_measurestr(#ui_theme_label,ui_theme_text_w,ui_theme_text_h);
+gfx_x=ui_tx(997)-ui_theme_text_w;gfx_y=ui_ty(580);
+gfx_drawstr(#ui_theme_label);
+// Theme-aware shirt PNG generated from the layered v4 SVG.
+ui_icon(ui_theme,2,998,567,36,32);
+ui_confirm_wait ? (
+  ui_col(0,0.58);ui_px_rect(0,0,1060,600);
+  ui_col(8,0.42);ui_fill_round(324,235,428,130,7);
+  ui_col(5,1);ui_fill_round(320,231,428,130,7);
+  ui_col(1,1);ui_font(15,0);gfx_x=ui_tx(344);gfx_y=ui_ty(244);
+  ui_confirm_rec ? gfx_drawstr("Arm new recording?") : gfx_drawstr("Replace sample?");
+  ui_font(11,0);gfx_x=ui_tx(344);gfx_y=ui_ty(274);
+  ui_confirm_rec ? gfx_drawstr("Completed recording will erase saved Slice States.") :
+                   gfx_drawstr("New sample will erase saved Slice States.");
+  ui_font(10,0);gfx_x=ui_tx(344);gfx_y=ui_ty(290);
+  gfx_drawstr("Original WAV and states remain until replacement succeeds.");
+  ui_btn(373,317,124,28,0);ui_btn(540,317,151,28,1);
+  ui_col(1,1);ui_font(11,0);gfx_x=ui_tx(411);gfx_y=ui_ty(324);
+  gfx_drawstr("CANCEL");
+  gfx_x=ui_tx(560);gfx_y=ui_ty(324);
+  ui_confirm_rec ? gfx_drawstr("ARM REC") : gfx_drawstr("REPLACE WAV");
+);
+ui_bridge_warn_until>time_precise() && !ui_confirm_wait ? (
+  ui_col(8,0.45);ui_fill_round(285,239,490,112,7);
+  ui_col(5,1);ui_fill_round(281,235,490,112,7);
+  ui_col(13,1);ui_font(15,0);gfx_x=ui_tx(305);gfx_y=ui_ty(249);
+  ui_notice==22 ? gfx_drawstr("STOP TRANSPORT TO RENDER") :
+                   gfx_drawstr("LUA COMPANION NOT RUNNING");
+  ui_col(1,1);ui_font(11,0);gfx_x=ui_tx(305);gfx_y=ui_ty(281);
+  ui_notice==22 ? gfx_drawstr("Stop playback or recording, then render the slice.") :
+                   gfx_drawstr("Start the BeatSushi Lua companion to render a slice.");
+  ui_font(10,0);gfx_x=ui_tx(305);gfx_y=ui_ty(305);
+  gfx_drawstr("No timeline item was created; the project is unchanged.");
+);
+// Direct device-space rendering completed; no bitmap stretch pass.
+); // end visible GUI drawing, not run in gfx_idle mode

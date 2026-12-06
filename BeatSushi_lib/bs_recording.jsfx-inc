@@ -1,0 +1,137 @@
+// BeatSushi: stereo track-input capture. Import-only EEL2 source.
+// IMPORT ONLY: functions are compiled before @init in the main JSFX.
+// The real-time writer is the only writer to an inactive audio sample bank.
+// Recording does not alter the active sample until the standard @block handoff.
+@init
+function rec_cancel() (
+  rec_status=0;
+  rec_frames=0;
+  rec_pre_count=0;
+  rec_pre_head=0;
+  rec_command=0;
+  atomic_set(rec_owner,0);
+);
+
+function rec_begin() (
+  rec_status=2;
+  rec_frames=0;
+);
+
+// Called from the audio thread on Stop or at the capacity limit. Caller
+// must hold rec_access; completed recording is published exactly once.
+function rec_finish() (
+  rec_frames>=2 && !pending_new && !load_gui_pending ? (
+    prepared_base=rec_bank;
+    prepared_slots=rec_frames*2;
+    prepared_channels=2;
+    prepared_rate=rec_rate;
+    strcpy(#prepared_name,"Recorded input");
+    rec_commit=1;
+    rec_status=3;
+    atomic_set(pending_new,1);
+  ) : (
+    rec_error=2; // nothing of usable length was captured
+    rec_cancel();
+  );
+);
+
+// GUI publishes an arm request after reserving the inactive sample bank.
+function rec_request_arm() (
+  rec_owner==0 && !pending_new && !load_gui_pending && !export_active && !ui_confirm_wait ? (
+    rec_error=0;
+    rec_active_mode=rec_mode;
+    atomic_set(rec_owner,1);
+    atomic_set(rec_command,1);
+    1;
+  ) : 0;
+);
+
+// Called ONCE PER INPUT SAMPLE at the beginning of @sample. No file I/O,
+// dynamic memory or graphics in the real-time path.
+function rec_capture_input(input_l,input_r)
+  local(cmd,threshold,peak,i,pos,left,right,active_transport) (
+  atomic_get(rec_owner)>0 ? (
+    // Audio-thread heartbeat for diagnosing suspended/offline FX chains.
+    rec_input_callbacks+=1;
+    // A very short atomic ownership window also lets the GUI finish a
+    // transport capture if REAPER suspends audio blocks upon Stop.
+    atomic_setifequal(rec_access,0,1)==0 ? (
+      // atomic_exch() returns the *new* value (0), NOT the old command.
+    // Read the command and acknowledge it only if it has not changed;
+    // this keeps GUI arm/stop/cancel requests reliable across threads.
+    cmd=atomic_get(rec_command);
+    cmd>0 ? (
+      atomic_setifequal(rec_command,cmd,0)!=cmd ? cmd=0;
+    );
+      cmd==1 ? (
+        rec_bank=active_sample_base==0 ? STAGING_SAMPLE_BASE : 0;
+        rec_rate=srate;
+        rec_max_frames=max(2,floor(min(MAX_WAV_SECONDS*srate,MAX_SLOTS/2)));
+        rec_pre_limit=max(1,min(REC_PRE_MAX_FRAMES,floor(srate*0.020+0.5)));
+        rec_pre_head=0;
+        rec_pre_count=0;
+        rec_frames=0;
+        rec_status=rec_active_mode==0?2:1;
+      ) : cmd==3 ? (
+        rec_cancel();
+      ) : cmd==2 ? (
+        rec_status==2 ? rec_finish() : rec_cancel();
+      );
+      active_transport=(play_state&1) || (play_state&4);
+      rec_status==1 ? (
+        rec_active_mode==2 ? (
+          active_transport ? rec_begin();
+        ) : rec_active_mode==1 ? (
+          // Store the 20ms pre-trigger ring, INCLUDING the threshold-crossing
+          // sample. Copy it in chronological order when the gate opens.
+          (REC_PRE_BASE+rec_pre_head*2)[0]=input_l;
+          (REC_PRE_BASE+rec_pre_head*2+1)[0]=input_r;
+          rec_pre_head=(rec_pre_head+1)%rec_pre_limit;
+          rec_pre_count=min(rec_pre_limit,rec_pre_count+1);
+          threshold=10^(rec_threshold_db/20);
+          peak=max(abs(input_l),abs(input_r));
+          peak>=threshold ? (
+            rec_begin();
+            pos=(rec_pre_head-rec_pre_count+rec_pre_limit)%rec_pre_limit;
+            i=0;
+            loop(rec_pre_count,
+              (rec_bank+rec_frames*2)[0]=(REC_PRE_BASE+pos*2)[0];
+              (rec_bank+rec_frames*2+1)[0]=(REC_PRE_BASE+pos*2+1)[0];
+              rec_frames+=1;
+              pos=(pos+1)%rec_pre_limit;
+              i+=1;
+            );
+            // The current input frame was included in the pre-trigger ring.
+            rec_skip_current=1;
+          );
+        );
+      );
+      rec_status==2 ? (
+        rec_active_mode==2 && !active_transport ? rec_finish() : (
+          rec_skip_current ? rec_skip_current=0 : (
+            rec_frames<rec_max_frames ? (
+              (rec_bank+rec_frames*2)[0]=input_l;
+              (rec_bank+rec_frames*2+1)[0]=input_r;
+              rec_frames+=1;
+            );
+          );
+          rec_frames>=rec_max_frames ? rec_finish();
+        );
+      );
+      atomic_set(rec_access,0);
+    );
+  );
+);
+
+// This may run in @gfx after REAPER stops sending audio callbacks. Never
+// interfere with the audio thread: if it owns the short rec_access lock,
+// the next frame retries. The standard @block still commits the finished
+// audio sample (so stopped/offline FX may need processing resumed).
+function rec_transport_gui_poll() (
+  rec_status==2 && rec_active_mode==2 && (play_state&5)==0 ? (
+    atomic_setifequal(rec_access,0,2)==0 ? (
+      rec_finish();
+      atomic_set(rec_access,0);
+    );
+  );
+);

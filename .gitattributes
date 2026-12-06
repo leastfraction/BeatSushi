@@ -1,0 +1,22 @@
+# Keep source line endings stable across Windows / macOS / Linux.
+* text=auto eol=lf
+
+*.jsfx     text eol=lf
+*.jsfx-inc text eol=lf
+*.lua      text eol=lf
+*.py       text eol=lf
+*.sh       text eol=lf
+*.eel      text eol=lf
+*.c        text eol=lf
+*.h        text eol=lf
+*.md       text eol=lf
+*.txt      text eol=lf
+*.json     text eol=lf
+*.svg      text eol=lf
+
+*.png      binary
+*.jpg      binary
+*.jpeg     binary
+*.gif      binary
+*.wav      binary
+*.zip      binary

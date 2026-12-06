@@ -1,0 +1,384 @@
+// Graphics helpers, no @gfx frame loop. Import-only EEL2 source.
+@init
+// Themes 5 (Vice) and 6 (Dusk) share the neutral-gray atlas, icons, knobs and
+// chassis-plate rendering path; themes 0-4 are drawn procedurally.
+function ui_theme_neutral() (
+  ui_theme>=5;
+);
+// Click-and-hold audition on the waveform: the vertical position picks the
+// pitch zone (centre band = original pitch).
+function ui_audition(y) (
+  y>=211 && y<=237 ? preview_pitch=0 :
+    y<211 ? preview_pitch=max(1,min(12,floor((211-y)/107*12+0.5))) :
+            preview_pitch=-max(1,min(12,floor((y-237)/107*12+0.5)));
+  preview_request=selected+1;
+);
+function ui_pal(role,r,g,b) local(q) (
+  q=UI_PAL_BASE+role*3;
+  q[0]=r;q[1]=g;q[2]=b;
+);
+function ui_col(role,a) local(q) (
+  q=UI_PAL_BASE+role*3;
+  gfx_set(q[0],q[1],q[2],a);
+);
+// roles: 0 bg, 1 ink, 2 secondary, 3 muted, 4 wave, 5 control,
+// 6 dark control, 7 accent, 8 shadow, 9 selected, 10 sel text,
+// 11 trigger, 12 reverse, 13 error, 14 ok, 15 LCD.
+function ui_palette() local(t,r,g,b) (
+  t=ui_theme;
+  t==0 ? (
+    ui_pal(0,0.710,0.776,0.627); ui_pal(1,0.149,0.231,0.192);
+    ui_pal(4,0.149,0.239,0.200);ui_pal(5,0.835,0.867,0.745);
+    ui_pal(7,0.882,0.671,0.271);ui_pal(8,0.322,0.420,0.329);
+  ) : t==1 ? (
+    ui_pal(0,0.094,0.141,0.176);ui_pal(1,0.929,0.957,0.929);
+    ui_pal(4,0.412,0.788,0.753);ui_pal(5,0.161,0.243,0.282);
+    ui_pal(7,0.941,0.733,0.396);ui_pal(8,0.035,0.059,0.082);
+  ) : t==2 ? (
+    ui_pal(0,0.941,0.875,0.773);ui_pal(1,0.286,0.220,0.224);
+    ui_pal(4,0.714,0.282,0.271);ui_pal(5,0.976,0.914,0.824);
+    ui_pal(7,0.212,0.486,0.569);ui_pal(8,0.667,0.502,0.447);
+  ) : t==3 ? (
+    ui_pal(0,0.173,0.388,0.627);ui_pal(1,1,1,1);
+    ui_pal(4,0.922,0.875,0.573);ui_pal(5,0.290,0.478,0.690);
+    ui_pal(7,1.0,0.718,0.482);ui_pal(8,0.086,0.243,0.420);
+  ) : t==6 ? (
+    // Dusk (muted synthwave): every role is explicit.
+    ui_pal(0,0.086,0.082,0.110); ui_pal(1,0.902,0.902,0.918);
+    ui_pal(2,0.604,0.604,0.643); ui_pal(3,0.416,0.416,0.455);
+    ui_pal(4,0.498,0.722,0.714); ui_pal(5,0.894,0.894,0.894);
+    ui_pal(6,0.227,0.227,0.227); ui_pal(7,0.769,0.522,0.604);
+    ui_pal(8,0.000,0.000,0.000); ui_pal(9,0.831,0.580,0.643);
+    ui_pal(10,0.902,0.902,0.918);ui_pal(11,0.416,0.620,0.659);
+    ui_pal(12,0.769,0.522,0.604);ui_pal(13,0.690,0.439,0.565);
+    ui_pal(14,0.478,0.682,0.722);ui_pal(15,0.071,0.071,0.071);
+  ) : t==5 ? (
+    // Vice: every role is explicit. Do not apply the theme-0 derivation.
+    ui_pal(0,0.039,0.027,0.094); ui_pal(1,0.957,0.965,1.000);
+    ui_pal(2,0.659,0.706,0.831); ui_pal(3,0.478,0.510,0.596);
+    ui_pal(4,0.235,1.000,0.973); ui_pal(5,0.894,0.894,0.894);
+    ui_pal(6,0.227,0.227,0.227); ui_pal(7,1.000,0.243,0.710);
+    ui_pal(8,0.000,0.000,0.000); ui_pal(9,1.000,0.176,0.604);
+    ui_pal(10,0.957,0.965,1.000);ui_pal(11,0.000,1.000,0.784);
+    ui_pal(12,1.000,0.353,0.839);ui_pal(13,1.000,0.176,0.604);
+    ui_pal(14,0.000,0.941,0.910);ui_pal(15,0.071,0.071,0.071);
+  ) : (
+    ui_pal(0,0.600,0.616,0.635);ui_pal(1,0.118,0.145,0.165);
+    ui_pal(4,0.133,0.149,0.176);ui_pal(5,0.753,0.765,0.784);
+    ui_pal(7,0.902,0.741,0.349);ui_pal(8,0.306,0.325,0.357);
+  );
+  t<5 ? (
+    r=UI_PAL_BASE;
+    // Derived secondary roles, matched to the master SVG at theme 0.
+    ui_pal(2,(r+3)[0]*0.58+r[0]*0.42,
+             (r+3)[1]*0.58+r[1]*0.42,(r+3)[2]*0.58+r[2]*0.42);
+    ui_pal(3,(r+3)[0]*0.32+r[0]*0.68,
+             (r+3)[1]*0.32+r[1]*0.68,(r+3)[2]*0.32+r[2]*0.68);
+    ui_pal(6,(r+15)[0]*0.70+r[0]*0.30,
+             (r+15)[1]*0.70+r[1]*0.30,(r+15)[2]*0.70+r[2]*0.30);
+    ui_pal(9,0.184,0.365,0.620);ui_pal(10,0.949,0.957,0.918);
+    ui_pal(11,0.373,0.749,0.247);ui_pal(12,0.949,0.761,0.188);
+    ui_pal(13,0.784,0.278,0.231);ui_pal(14,0.243,0.557,0.306);
+    ui_pal(15,(r+15)[0]*0.72+r[0]*0.28,
+             (r+15)[1]*0.72+r[1]*0.28,(r+15)[2]*0.72+r[2]*0.28);
+    // Role 6/15 are overridden below; no reference to an uninitialized role.
+    ui_pal(6,r[0]*0.54+(r+15)[0]*0.46,r[1]*0.54+(r+15)[1]*0.46,
+             r[2]*0.54+(r+15)[2]*0.46);
+  );
+);
+
+// Device-pixel drawing adapters; GUI hit-testing remains in 1060x600 SVG space.
+function ui_tx(x) (ui_left+x*ui_scale;);
+function ui_ty(y) (ui_top+y*ui_scale;);
+function ui_px_rect(x,y,w,h) (gfx_rect(ui_tx(x),ui_ty(y),w*ui_scale,h*ui_scale););
+function ui_px_line(x,y,x2,y2) (gfx_line(ui_tx(x),ui_ty(y),ui_tx(x2),ui_ty(y2)););
+function ui_px_circle(x,y,r,fill) (gfx_circle(ui_tx(x),ui_ty(y),r*ui_scale,fill););
+function ui_px_roundrect(x,y,w,h,r) (gfx_roundrect(ui_tx(x),ui_ty(y),w*ui_scale,h*ui_scale,r*ui_scale););
+function ui_px_arc(x,y,r,a,b) (gfx_arc(ui_tx(x),ui_ty(y),r*ui_scale,a,b););
+function ui_px_triangle(x1,y1,x2,y2,x3,y3) (
+  gfx_triangle(ui_tx(x1),ui_ty(y1),ui_tx(x2),ui_ty(y2),ui_tx(x3),ui_ty(y3));
+);
+function ui_icon(theme,type,x,y,w,h) local(slot) (
+  // Themes 0-4 use filename: theme*3+type (0-14). The neutral themes (Vice,
+  // Dusk) cannot use 15+ (control atlases); they share filename:21-23
+  // (unlocked, locked, shirt).
+  slot=theme>=5 ? 21+type : theme*3+type;
+  gfx_set(1,1,1,1);
+  gfx_blit(slot,1,0,0,0, type==2?144:96,type==2?128:96,
+           ui_tx(x),ui_ty(y),w*ui_scale,h*ui_scale);
+);
+function ui_rect(x,y,w,h,role,a) ( ui_col(role,a);ui_px_rect(x,y,w,h); );
+function ui_fill_round(x,y,w,h,rad) (
+  ui_px_rect(x+rad,y,w-2*rad,h);
+  ui_px_rect(x,y+rad,w,h-2*rad);
+  ui_px_circle(x+rad,y+rad,rad,1);
+  ui_px_circle(x+w-rad,y+rad,rad,1);
+  ui_px_circle(x+rad,y+h-rad,rad,1);
+  ui_px_circle(x+w-rad,y+h-rad,rad,1);
+);
+function ui_btn(x,y,w,h,lit) (
+  ui_col(8,0.30);ui_fill_round(x+2,y+3,w,h,4);
+  ui_col(lit?7:5,1);ui_fill_round(x,y,w,h,4);
+);
+function ui_font(sz,mono) local(size) (
+  // Render at the final framebuffer resolution: no upscaled 10px bitmap text.
+  size=max(8,min(100,floor((sz<11?sz+1:sz)*ui_scale+0.5)));
+  mono ? gfx_setfont(2,"Courier New",size,98) : gfx_setfont(1,"Arial",size,98);
+);
+// Compact consistent knobs. Themes 0-4 stay procedural; Vice and Dusk use
+// 65-frame filmstrips (filename:25 unipolar, filename:26 bipolar), dest 60x60.
+function ui_knob_vector(cx,cy,fraction) local(a,outer,i,x1,y1) (
+  fraction=max(0,min(1,fraction));
+  ui_col(8,0.30);ui_px_circle(cx+3,cy+4,18,1);
+  ui_col(6,0.95);ui_px_circle(cx,cy,23,0);
+  ui_col(5,1);ui_px_circle(cx,cy,17,1);
+  i=0;
+  loop(17,
+    a=2.35+i/16*4.72;
+    ui_col(i/16<=fraction ? 1 : 6,0.95);
+    ui_px_line(cx+cos(a)*21,cy+sin(a)*21,cx+cos(a)*24,cy+sin(a)*24);
+    i+=1;
+  );
+  a=2.35+fraction*4.72;
+  ui_col(1,1);ui_px_line(cx,cy,cx+cos(a)*13,cy+sin(a)*13);
+);
+function ui_knob_strip(cx,cy,fraction,bipolar) local(slot,w,h,frame) (
+  slot=bipolar?26:25;
+  gfx_getimgdim(slot,w,h);
+  w>=120 && h>=7800 ? (
+    fraction=max(0,min(1,fraction));
+    frame=min(64,max(0,floor(fraction*64+0.5)));
+    gfx_set(1,1,1,1);
+    gfx_blit(slot,1,0,0,frame*120,120,120,
+             ui_tx(cx-30),ui_ty(cy-30),60*ui_scale,60*ui_scale);
+  ) : ui_knob_vector(cx,cy,fraction);
+);
+function ui_knob(cx,cy,fraction) (
+  ui_theme_neutral() ? ui_knob_strip(cx,cy,fraction,0) : ui_knob_vector(cx,cy,fraction);
+);
+function ui_knob_bipolar(cx,cy,fraction) (
+  ui_theme_neutral() ? ui_knob_strip(cx,cy,fraction,1) : ui_knob_vector(cx,cy,fraction);
+);
+function ui_blit_bg(slot) local(w,h) (
+  gfx_getimgdim(slot,w,h);
+  w>0 && h>0 ? (
+    gfx_set(1,1,1,1);
+    gfx_blit(slot,1,0,0,0,w,h,ui_tx(0),ui_ty(0),1060*ui_scale,600*ui_scale);
+  ) : (
+    ui_col(0,1);ui_px_rect(0,0,1060,600);
+  );
+);
+function ui_stepper(x,y,w,h,lit) (
+  ui_col(8,0.22);ui_fill_round(x+1,y+2,w,h,3);
+  ui_col(15,1);ui_fill_round(x,y,w,h,3);
+  ui_col(2,0.5);ui_px_roundrect(x,y,w,h,3);
+  ui_col(1,1);
+  ui_px_triangle(x+7,y+h/2,x+13,y+5,x+13,y+h-5);
+  ui_px_triangle(x+w-7,y+h/2,x+w-13,y+5,x+w-13,y+h-5);
+);
+function ui_lamp(x,y,lit) (
+  ui_col(lit?1:6,1);ui_px_circle(x,y,3,1);
+);
+function ui_toggle(x,y,w,h,on) (
+  ui_btn(x,y,w,h,on);
+  ui_lamp(x+10,y+h/2,on);
+);
+function ui_fader(x,y,w,value) local(px) (
+  value=max(0,min(1,value));
+  ui_rect(x,y,w,4,6,1);
+  value>0 ? ui_rect(x,y,max(1,value*w),4,1,0.7);
+  px=x+value*w;
+  ui_col(8,0.3);ui_fill_round(px-3+2,y-7+2,8,17,2);
+  ui_col(5,1);ui_fill_round(px-4,y-8,8,17,2);
+  ui_col(1,0.65);ui_px_roundrect(px-4,y-8,8,17,2);
+);
+function ui_note_letter(j) (
+  j=j%7;
+  j==0?$'C':j==1?$'D':j==2?$'E':j==3?$'F':j==4?$'G':j==5?$'A':$'B';
+);
+function ui_x_to_t(x) (
+  max(0,min(1,ui_view_start+(x-50)/960*ui_view_span));
+);
+function ui_t_to_x(t) (
+  50+(t-ui_view_start)*960/ui_view_span;
+);
+// Bounded zero-cross snap. Mono: nearest sign crossing. Stereo: prefer
+// near-zero BOTH channels; accept only a low-energy candidate. Never jump
+// more than ~3ms and never touch existing boundaries unless an edit commits.
+function ui_snap_t(t) local(center,delta,idx,a,b,c,d,cost,best,besti,
+                            frame,limit,val) (
+  ui_was_snapped=0;
+  besti=-1;
+  (ui_snap>=0.5 && sample_frames>3 && sample_rate>0) ? (
+    center=max(1,min(sample_frames-2,floor(t*sample_frames)));
+    limit=max(1,min(256,floor(sample_rate*0.003)));
+    best=1000000000;
+    delta=-limit;
+    loop(limit*2+1,
+      idx=center+delta;
+      idx>=1 && idx<sample_frames-1 ? (
+        frame=active_sample_base+idx*sample_channels;
+        a=(frame-sample_channels)[0];b=frame[0];
+        sample_channels==1 ? (
+          a*b<=0 ? (
+            cost=abs(delta)+0.01*(abs(a)+abs(b));
+            cost<best ? (best=cost;besti=idx;);
+          );
+        ) : (
+          c=(frame-sample_channels+1)[0];d=(frame+1)[0];
+          // Distance penalty keeps cuts local; amplitude cost handles stereo.
+          val=max(abs(a),abs(b))+max(abs(c),abs(d));
+          cost=val+abs(delta)/max(1,limit)*0.15;
+          val<0.12 && cost<best ? (best=cost;besti=idx;);
+        );
+      );
+      delta+=1;
+    );
+  );
+  besti>=0 ? (ui_was_snapped=1;besti/sample_frames;) : t;
+);
+// Write a contextual edit to a fixed per-slice REAPER parameter, optionally
+// to all slices. Never amplify one slot's automation into the others.
+function ui_edit(field,value) local(j,idx) (
+  ui_edit_all>=0.5 ? (
+    j=0;
+    loop(slider1,gui_write_slot(j,field,value);j+=1;);
+  ) : gui_write_slot(selected,field,value);
+);
+function ui_end_edit(field) local(j) (
+  ui_edit_all>=0.5 ? (
+    j=0;loop(slider1,gui_end_touch(j,field);j+=1;);
+  ) : gui_end_touch(selected,field);
+);
+// Cached envelope for the visible portion. Source is mirrored INSIDE each
+// reversed slice, never by moving boundaries. Use direct samples at high zoom.
+function ui_make_cache() local(x,t,j,source,frame,step,k,val,amp,idx,n,p) (
+  skip_layout_update();
+  x=0;
+  loop(960,
+    p=(x+0.5)/960;
+    t=ui_hide_skipped>=0.5 ? skip_display_source_time(p) : ui_view_start+p*ui_view_span;
+    j=ui_hide_skipped>=0.5 ? skip_display_slot(50+p*960) : ui_find_slot(t);
+    source=REVERSE_BASE[j]>=0.5 ? BOUND_BASE[j]+BOUND_BASE[j+1]-t : t;
+    frame=max(0,min(sample_frames-1,floor(source*sample_frames)));
+    step=max(1,floor(sample_frames*(ui_hide_skipped>=0.5 ?
+          (BOUND_BASE[j+1]-BOUND_BASE[j])/max(1,960*((UI_COMPACT_END_BASE+j)[0]-(UI_COMPACT_START_BASE+j)[0])) :
+          ui_view_span/960)/24));
+    n=max(1,min(30,ceil(sample_frames*ui_view_span/960/step)));
+    amp=0;k=0;
+    sample_frames>0 ? loop(n,
+      idx=max(0,min(sample_frames-1,frame+(k-floor(n/2))*step));
+      ui_hide_skipped>=0.5 ? idx=max(floor(BOUND_BASE[j]*sample_frames),min(max(0,ceil(BOUND_BASE[j+1]*sample_frames)-1),idx));
+      val=abs((active_sample_base+idx*sample_channels)[0]);
+      sample_channels==2 ? val=max(val,abs((active_sample_base+idx*2+1)[0]));
+      amp=max(amp,val);k+=1;
+    );
+    (UI_MAG_BASE+x)[0]=min(1,amp);
+    (UI_SLICE_BASE+x)[0]=j;
+    x+=1;
+  );
+  ui_cache_dirty=0;
+);
+function ui_hit(x,y,w,h) (
+  mx>=x && mx<x+w && my>=y && my<y+h;
+);
+function ui_toggle_slider(id) (
+  slider(id)=slider(id)<0.5 ? 1 : 0;
+  slider_automate(slider(id));slider_automate(slider(id),1);
+);
+function ui_simple_slider(id,v) (
+  slider(id)=v;
+  slider_automate(slider(id));slider_automate(slider(id),1);
+);
+function ui_step_rate(x,dir) local(v) (
+  v=max(0,min(8,slider13+dir));
+  v!=slider13 ? (ui_simple_slider(13,v);reset_output_effects(););
+);
+function ui_step_bits(x,dir) local(v) (
+  v=max(8,min(16,slider7+dir));
+  v!=slider7 ? ui_simple_slider(7,v);
+);
+
+// Six 2x sprite atlases: one per classic theme (filename 15-19) plus ONE
+// shared neutral atlas (filename 20) for Vice and Dusk, all with identical
+// source rectangles for ids 0-51. Source metadata lives entirely outside the
+// waveform/sample/IR/voice arrays.
+function ui_atlas(id,x,y) local(p) (
+  p=UI_ATLAS_META_BASE+id*4;
+  gfx_set(1,1,1,1);
+  gfx_blit(ui_theme_neutral() ? 20 : 15+ui_theme,1,0,p[0],p[1],p[2],p[3],
+           ui_tx(x),ui_ty(y),p[2]*ui_scale*0.5,p[3]*ui_scale*0.5);
+);
+function ui_asset_button(id,x,y,w,h,disabled) local(style) (
+  style=disabled?3:ui_hit(x,y,w,h)?((mouse_cap&1)?2:1):0;
+  ui_atlas(id+style,x,y);
+);
+// Non-destructive replacement requires explicit acceptance if snapshots exist.
+function ui_request_wav(path_string) local(i,has_states) (
+  atomic_get(rec_owner)>0 ? (load_error=5;) : !ui_confirm_wait ? (
+    has_states=0;i=0;
+    loop(STATE_COUNT,
+      slice_state_valid(i) ? has_states=1;
+      i+=1;
+    );
+    has_states ? (
+      strcpy(#ui_confirm_path,path_string);
+      ui_confirm_rec=0;
+      ui_confirm_wait=1;
+    ) : (
+      load_path(path_string);
+      load_error==0 ? ui_note(10);
+    );
+  );
+);
+// Rebuild a compact peak envelope only when IR data actually changes.
+function ui_build_ir_preview() local(i,j,n,s,st,amp,global_peak,ptr,a) (
+  i=0;global_peak=0;
+  loop(88,
+    amp=0;
+    ir_frames>0 && (ir_channels==1 || ir_channels==2) ? (
+      st=max(0,floor(i*ir_frames/88));
+      n=max(1,floor((i+1)*ir_frames/88)-st);
+      s=max(1,floor(n/32));
+      j=0;
+      loop(min(33,n),
+        ptr=IR_RAW_BASE+min(ir_frames-1,st+j*s)*ir_channels;
+        a=abs(ptr[0]);
+        ir_channels==2 ? a=max(a,abs((ptr+1)[0]));
+        amp=max(amp,a);
+        j+=1;
+      );
+    );
+    (UI_IR_PREVIEW_BASE+i)[0]=amp;
+    global_peak=max(global_peak,amp);
+    i+=1;
+  );
+  i=0;
+  loop(88,
+    (UI_IR_PREVIEW_BASE+i)[0]=global_peak>0?(UI_IR_PREVIEW_BASE+i)[0]/global_peak:0;
+    i+=1;
+  );
+);
+
+// Draw on the final framebuffer instead of 1px SVG rectangles. Fractional
+// ui_scale used to erase the IR envelope at smaller REAPER window sizes.
+// Each IR preview column is integer-pixel aligned. A quiet nonzero bin
+// occupies ONE centre pixel, not an enforced two-pixel band. Keep the
+// resizable waveform envelope and its cached data untouched.
+function ui_draw_ir_thumbnail() local(px,first,last,u,b0,b1,f,a,h,cy,top,bottom) (
+  first=ceil(ui_tx(564));
+  last=floor(ui_tx(652));
+  cy=floor(ui_ty(470)+0.5);
+  px=first;
+  ui_col(4,0.95);
+  loop(max(0,last-first),
+    u=max(0,min(87,(px+0.5-ui_tx(564))/max(0.001,ui_scale)));
+    b0=floor(u);b1=min(87,b0+1);f=u-b0;
+    a=(UI_IR_PREVIEW_BASE+b0)[0]*(1-f)+(UI_IR_PREVIEW_BASE+b1)[0]*f;
+    h=floor(23*ui_scale*a+0.5);
+    top=max(ceil(ui_ty(443)),cy-h);
+    bottom=min(floor(ui_ty(494))-1,cy+h);
+    a>0 && bottom>=top ? gfx_rect(px,top,1,bottom-top+1);
+    px+=1;
+  );
+);

@@ -1,0 +1,12 @@
+# Offline harness and asset-generator output (rebuild with the scripts)
+developer_tools/_bin/
+developer_tools/_wdl/
+developer_tools/_assetbuild/
+developer_tools/_previews/
+__pycache__/
+*.py[cod]
+*.egg-info/
+.DS_Store
+Thumbs.db
+*~
+*.swp

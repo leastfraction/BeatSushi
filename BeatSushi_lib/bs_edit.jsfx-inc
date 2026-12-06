@@ -1,0 +1,526 @@
+// BeatSushi edit helpers: slice geometry, undo history, Slice State Slots, WAV load.
+// Import-only EEL2 source (definitions only).
+@init
+// Status-line notice (defined here because the edit helpers raise notices and
+// bs_edit is imported before bs_ui): remember when it was raised so it can expire.
+function ui_note(n) (
+  ui_notice=n;
+  ui_notice_time=time_precise();
+);
+function mark_edit() (
+  slider5 = (floor(slider5)+1)%1000000;
+  sliderchange(slider5);
+);
+
+// Parameters 17..240: seven consecutive REAPER sliders per slice.
+// Audio/GUI edits use local arrays; host automation is mirrored at block rate.
+// The stable slot identity is MIDI slot number (not waveform content).
+function sync_slot_from_host(j) local(idx,fi,fo) (
+  idx=17+j*7;
+  GAIN_BASE[j]=max(0,min(2,slider(idx)/100));
+  PAN_BASE[j]=max(-1,min(1,slider(idx+1)/100));
+  PITCH_BASE[j]=max(-12,min(12,floor(slider(idx+2)+0.5)));
+  REVERSE_BASE[j]=slider(idx+3)>=0.5 ? 1 : 0;
+  MODE_BASE[j]=slider(idx+4)>=0.5 ? 1 : 0;
+  fi=max(0,min(50,slider(idx+5)));
+  fo=max(0,min(50,slider(idx+6)));
+  FADE_IN_BASE[j]=fi;
+  FADE_OUT_BASE[j]=fo;
+  fi>0 ? FADE_IN_LAST_BASE[j]=fi;
+  fo>0 ? FADE_OUT_LAST_BASE[j]=fo;
+);
+
+function sync_all_from_host() local(j) (
+  j=0;
+  loop(MAX_SLICES,sync_slot_from_host(j);j+=1;);
+);
+
+// @gfx and the audio thread run concurrently. A GUI editing transaction holds
+// the parameter mirror lock only for a short input-handling interval; @block
+// never waits for the GUI (it merely skips the mirror for that block).
+// The file loader stays OUTSIDE this lock, while decoding into the idle bank.
+function try_sync_from_host() (
+  atomic_setifequal(host_sync_busy,0,1)==0 ? (
+    sync_all_from_host();
+    atomic_set(host_sync_busy,0);
+  );
+);
+function host_lock_gfx() (
+  while(atomic_setifequal(host_sync_busy,0,2)!=0);
+);
+function host_unlock_gfx() (
+  atomic_setifequal(host_sync_busy,2,0);
+);
+
+
+// For undo/redo, merges, recalls and sample loads, update REAPER's
+// parameter values but do not record automation moves.
+function sync_all_to_host() local(j,idx) (
+  j=0;
+  loop(MAX_SLICES,
+    idx=17+j*7;
+    slider(idx)=GAIN_BASE[j]*100;
+    slider(idx+1)=PAN_BASE[j]*100;
+    slider(idx+2)=PITCH_BASE[j];
+    slider(idx+3)=REVERSE_BASE[j];
+    slider(idx+4)=MODE_BASE[j];
+    slider(idx+5)=FADE_IN_BASE[j];
+    slider(idx+6)=FADE_OUT_BASE[j];
+    sliderchange(slider(idx));
+    sliderchange(slider(idx+1));
+    sliderchange(slider(idx+2));
+    sliderchange(slider(idx+3));
+    sliderchange(slider(idx+4));
+    sliderchange(slider(idx+5));
+    sliderchange(slider(idx+6));
+    j+=1;
+  );
+);
+
+// Called only from actual graphical edits; unlike sliderchange(), this
+// notifies REAPER's automation system. Values for gain/pan are percentages.
+function gui_write_slot(j,field,value) local(idx) (
+  idx=17+j*7+field;
+  slider(idx)=value;
+  slider_automate(slider(idx));
+  sync_slot_from_host(j);
+);
+
+function gui_end_touch(j,field) local(idx) (
+  idx=17+j*7+field;
+  slider_automate(slider(idx),1);
+);
+
+function reset_slice_controls() local(j) (
+  j = 0;
+  loop(MAX_SLICES,
+    GAIN_BASE[j] = 1;
+    PAN_BASE[j] = 0;
+    PITCH_BASE[j] = 0;
+    REVERSE_BASE[j] = 0;
+    MODE_BASE[j] = 0;
+    STUT_RATE_BASE[j] = 1; // 1/16 note default (three-division map)
+    SKIP_BASE[j] = 0;
+    FADE_IN_BASE[j] = DEFAULT_FADE_MS;
+    FADE_OUT_BASE[j] = DEFAULT_FADE_MS;
+    FADE_IN_LAST_BASE[j] = DEFAULT_FADE_MS;
+    FADE_OUT_LAST_BASE[j] = DEFAULT_FADE_MS;
+    j += 1;
+  );
+);
+
+// Validate geometry without modifying it. The final boundary of a count-N
+// configuration MUST be at index N, and all interior cuts strictly increase.
+function bs_bounds_valid(n) local(j,last,value,valid) (
+  n=floor(n);
+  valid=(n>=1 && n<=MAX_SLICES && abs(BOUND_BASE[0])<0.000001 && abs(BOUND_BASE[n]-1)<0.000001);
+  j=1;last=BOUND_BASE[0];
+  loop(max(0,n-1),
+    value=BOUND_BASE[j];
+    (value<=last || value>=1) ? valid=0;
+    last=value;
+    j+=1;
+  );
+  valid;
+);
+
+function reset_even() local(j,n) (
+  n = max(1,min(MAX_SLICES,floor(slider1)));
+  j = 0;
+  loop(n+1,
+    BOUND_BASE[j] = j/n;
+    j += 1;
+  );
+  BOUND_BASE[0] = 0;
+  BOUND_BASE[n] = 1;
+  stop_pending = 1;
+);
+
+// ---- One snapshot layout shared by undo history and Slice State Slots ----
+// Offsets are the SNAP_* constants (see @init). A snapshot holds geometry and
+// every per-slice performance value; never the sample or the IR.
+function snapshot_write(p) local(j) (
+  p[SNAP_COUNT]=slider1;
+  p[SNAP_SELECTED]=selected;
+  p[SNAP_LOCK]=slider241>=0.5 ? 1 : 0;
+  j=0;
+  loop(MAX_SLICES+1,(p+SNAP_BOUND)[j]=BOUND_BASE[j];j+=1;);
+  j=0;
+  loop(MAX_SLICES,
+    (p+SNAP_GAIN)[j]=GAIN_BASE[j];
+    (p+SNAP_PAN)[j]=PAN_BASE[j];
+    (p+SNAP_PITCH)[j]=PITCH_BASE[j];
+    (p+SNAP_REVERSE)[j]=REVERSE_BASE[j];
+    (p+SNAP_MODE)[j]=MODE_BASE[j];
+    (p+SNAP_FADE_IN)[j]=FADE_IN_BASE[j];
+    (p+SNAP_FADE_OUT)[j]=FADE_OUT_BASE[j];
+    (p+SNAP_FADE_IN_LAST)[j]=FADE_IN_LAST_BASE[j];
+    (p+SNAP_FADE_OUT_LAST)[j]=FADE_OUT_LAST_BASE[j];
+    (p+SNAP_STUT)[j]=STUT_RATE_BASE[j];
+    (p+SNAP_SKIP)[j]=SKIP_BASE[j];
+    j+=1;
+  );
+);
+
+// Load a snapshot into the working arrays (values are re-clamped). Callers
+// own the side effects: lock slider, sync to host, stop/release, undo push.
+function snapshot_read(p) local(j) (
+  slider1=max(1,min(MAX_SLICES,floor(p[SNAP_COUNT])));
+  selected=max(0,min(slider1-1,floor(p[SNAP_SELECTED])));
+  j=0;
+  loop(MAX_SLICES+1,BOUND_BASE[j]=(p+SNAP_BOUND)[j];j+=1;);
+  j=0;
+  loop(MAX_SLICES,
+    GAIN_BASE[j]=(p+SNAP_GAIN)[j];
+    PAN_BASE[j]=(p+SNAP_PAN)[j];
+    PITCH_BASE[j]=(p+SNAP_PITCH)[j];
+    REVERSE_BASE[j]=(p+SNAP_REVERSE)[j];
+    MODE_BASE[j]=(p+SNAP_MODE)[j];
+    FADE_IN_BASE[j]=(p+SNAP_FADE_IN)[j];
+    FADE_OUT_BASE[j]=(p+SNAP_FADE_OUT)[j];
+    FADE_IN_LAST_BASE[j]=(p+SNAP_FADE_IN_LAST)[j];
+    FADE_OUT_LAST_BASE[j]=(p+SNAP_FADE_OUT_LAST)[j];
+    STUT_RATE_BASE[j]=max(0,min(2,floor((p+SNAP_STUT)[j])));
+    SKIP_BASE[j]=(p+SNAP_SKIP)[j]>=0.5 ? 1 : 0;
+    j+=1;
+  );
+  skip_guarantee_active();
+  skip_fix_selection();
+);
+
+function history_save_at(slot) local(p) (
+  p=HIST_BASE+slot*HIST_STRIDE;
+  snapshot_write(p);
+  p[SNAP_VALID]=1;
+);
+
+function history_restore(slot) local(p) (
+  p=HIST_BASE+slot*HIST_STRIDE;
+  snapshot_read(p);
+  ui_cache_dirty=1;
+  prev_count=slider1;
+  slider241=p[SNAP_LOCK]>=0.5 ? 1 : 0;
+  sliderchange(slider241);
+  stop_pending=1;
+  sliderchange(slider1);
+  sync_all_to_host();
+  mark_edit();
+);
+
+function history_clear() (
+  hist_count = 1;
+  hist_cursor = 0;
+  history_save_at(0);
+);
+
+function history_push() local(j,k,dst,src) (
+  hist_count = min(hist_count,hist_cursor+1);
+  hist_count >= HIST_MAX ? (
+    // Shift oldest snapshot out of the local history buffer.
+    j=1;
+    loop(HIST_MAX-1,
+      src = HIST_BASE+j*HIST_STRIDE;
+      dst = HIST_BASE+(j-1)*HIST_STRIDE;
+      k=0;
+      loop(HIST_STRIDE,dst[k] = src[k];k+=1;);
+      j+=1;
+    );
+    hist_cursor = HIST_MAX-1;
+    hist_count = HIST_MAX;
+  ) : (
+    hist_cursor += 1;
+    hist_count = hist_cursor+1;
+  );
+  history_save_at(hist_cursor);
+  mark_edit();
+);
+
+// Slice-count changes arriving through @slider (host automation, parameter
+// list, MIDI learn). @gfx edits slider1/prev_count/BOUND_BASE while holding
+// host_sync_busy=2; @slider must not run reset_even() in the middle of that
+// transaction, or it would wipe restored/recalled boundaries.
+// Non-blocking: if @gfx holds the lock, defer to the next @block.
+function host_count_check() (
+  slider1 != prev_count ? (
+    atomic_setifequal(host_sync_busy,0,1)==0 ? (
+      slider_count_recheck=0;
+      slider1 != prev_count ? (
+        (slider241>=0.5 || ui_hide_skipped>=0.5) ? (
+          // A genuine post-load host edit is blocked when locked or compacted.
+          slider1=prev_count;
+          sliderchange(slider1);
+        ) : (
+          reset_even();
+          skip_guarantee_active();
+          prev_count=slider1;
+          history_push();
+        );
+      );
+      atomic_set(host_sync_busy,0);
+    ) : slider_count_recheck=1;
+  ) : slider_count_recheck=0;
+);
+
+function history_undo() (
+  hist_cursor > 0 ? (
+    hist_cursor -= 1;
+    history_restore(hist_cursor);
+  );
+);
+
+function history_redo() (
+  hist_cursor < hist_count-1 ? (
+    hist_cursor += 1;
+    history_restore(hist_cursor);
+  );
+);
+
+// Persistent five-slot configurations. The sample and IR are never copied;
+// a state contains geometry and all per-slice performance parameters only.
+// Same SNAP_* layout as undo history; SNAP_VALID is the occupied marker.
+function slice_state_clear() local(i,j,p) (
+  i=0;
+  loop(STATE_COUNT,
+    p=STATE_BASE+i*STATE_STRIDE;
+    j=0;
+    loop(STATE_STRIDE,p[j]=0;j+=1;);
+    i+=1;
+  );
+);
+
+function slice_state_valid(i) local(p,n,j,last,v,ok) (
+  ok=0;
+  i>=0 && i<STATE_COUNT ? (
+    p=STATE_BASE+i*STATE_STRIDE;
+    n=floor(p[SNAP_COUNT]);
+    ok=p[SNAP_VALID]>0.5 && n>=1 && n<=MAX_SLICES &&
+       abs((p+SNAP_BOUND)[0])<0.000001 && abs((p+SNAP_BOUND)[n]-1)<0.000001;
+    j=1;last=(p+SNAP_BOUND)[0];
+    loop(max(0,n-1),
+      v=(p+SNAP_BOUND)[j];
+      (v<=last || v>=1) ? ok=0;
+      last=v;
+      j+=1;
+    );
+  );
+  ok;
+);
+
+function slice_state_capture(i) local(p) (
+  p=STATE_BASE+i*STATE_STRIDE;
+  snapshot_write(p);
+  p[SNAP_VALID]=1;
+  mark_edit();
+);
+
+function slice_state_delete(i) local(p,j) (
+  p=STATE_BASE+i*STATE_STRIDE;
+  j=0;
+  loop(STATE_STRIDE,p[j]=0;j+=1;);
+  mark_edit();
+);
+
+// Before an atomic arrangement change, capture the current working state
+// in the present undo slot. One ordinary Undo then returns to it.
+function slice_state_reset_working() (
+  history_save_at(hist_cursor);
+  // Must be set before reset_even() raises stop_pending, otherwise @block
+  // can consume stop_pending first (hard cut) and the stale request fires
+  // on some later, unrelated edit.
+  snapshot_release_request=1;
+  slider1=8;
+  prev_count=8;
+  selected=0;
+  reset_slice_controls();
+  reset_even();
+  sliderchange(slider1);
+  sync_all_to_host();
+  stop_pending=1;
+  history_push();
+);
+
+function slice_state_recall(i) local(p,ok) (
+  ok=0;
+  slider241<0.5 && slice_state_valid(i) ? (
+    history_save_at(hist_cursor);
+    p=STATE_BASE+i*STATE_STRIDE;
+    snapshot_read(p);
+    prev_count=slider1;
+    sliderchange(slider1);
+    sync_all_to_host();
+    // Apply the stored lock *after* the saved slice count/geometry.
+    slider241=p[SNAP_LOCK]>=0.5 ? 1 : 0;
+    sliderchange(slider241);
+    snapshot_release_request=1;
+    stop_pending=1;
+    history_push();
+    ok=1;
+  );
+  ok;
+);
+
+// Return 1 on a successful merge, otherwise 0.
+function remove_boundary(i) local(j,n,result,merged_skip) (
+  result = 0;
+  slider241>=0.5 ? result=0 : (
+  n = floor(slider1);
+  n > 1 && i > 0 && i < n ? (
+    merged_skip=SKIP_BASE[i-1]>=0.5 && SKIP_BASE[i]>=0.5 ? 1:0;
+    j = i;
+    loop(n-i,
+      BOUND_BASE[j] = BOUND_BASE[j+1];
+      GAIN_BASE[j] = GAIN_BASE[j+1];
+      PAN_BASE[j] = PAN_BASE[j+1];
+      PITCH_BASE[j] = PITCH_BASE[j+1];
+      REVERSE_BASE[j] = REVERSE_BASE[j+1];
+      MODE_BASE[j] = MODE_BASE[j+1];
+      FADE_IN_BASE[j] = FADE_IN_BASE[j+1];
+      FADE_OUT_BASE[j] = FADE_OUT_BASE[j+1];
+      FADE_IN_LAST_BASE[j] = FADE_IN_LAST_BASE[j+1];
+      FADE_OUT_LAST_BASE[j] = FADE_OUT_LAST_BASE[j+1];
+      STUT_RATE_BASE[j] = STUT_RATE_BASE[j+1];
+      SKIP_BASE[j] = SKIP_BASE[j+1];
+      j += 1;
+    );
+    // Merged region is playable if either original region was playable.
+    SKIP_BASE[i-1]=merged_skip;
+    slider1 = n-1;
+    BOUND_BASE[n-1] = 1;
+    skip_guarantee_active();
+    prev_count = slider1;
+    selected = i-1;
+    stop_pending = 1;
+    sliderchange(slider1);
+    sync_all_to_host();
+    result = 1;
+  );
+  ); // end unlocked check
+  result;
+);
+
+function insert_boundary(i,t) local(j,n,minfrac,result,previous_selection) (
+  result = 0;
+  slider241>=0.5 ? result=0 : (
+  n = floor(slider1);
+  n < MAX_SLICES && i >= 0 && i < n ? (
+    // Permit precise splitting in any slice, including all 32 at Fit All.
+    // Keep at least two source frames on each side; no screen-width heuristic.
+    minfrac = sample_frames > 0 ? 2/sample_frames : 0.00001;
+    t > BOUND_BASE[i]+minfrac && t < BOUND_BASE[i+1]-minfrac ? (
+      previous_selection=selected;
+      j = n;
+      loop(n-i,
+        BOUND_BASE[j+1] = BOUND_BASE[j];
+        GAIN_BASE[j] = GAIN_BASE[j-1];
+        PAN_BASE[j] = PAN_BASE[j-1];
+        PITCH_BASE[j] = PITCH_BASE[j-1];
+        REVERSE_BASE[j] = REVERSE_BASE[j-1];
+        MODE_BASE[j] = MODE_BASE[j-1];
+        FADE_IN_BASE[j] = FADE_IN_BASE[j-1];
+        FADE_OUT_BASE[j] = FADE_OUT_BASE[j-1];
+        FADE_IN_LAST_BASE[j] = FADE_IN_LAST_BASE[j-1];
+        FADE_OUT_LAST_BASE[j] = FADE_OUT_LAST_BASE[j-1];
+        STUT_RATE_BASE[j] = STUT_RATE_BASE[j-1];
+        SKIP_BASE[j] = SKIP_BASE[j-1];
+        j -= 1;
+      );
+      BOUND_BASE[i+1] = t;
+      GAIN_BASE[i+1] = GAIN_BASE[i];
+      PAN_BASE[i+1] = PAN_BASE[i];
+      PITCH_BASE[i+1] = PITCH_BASE[i];
+      REVERSE_BASE[i+1] = REVERSE_BASE[i];
+      MODE_BASE[i+1] = MODE_BASE[i];
+      FADE_IN_BASE[i+1] = FADE_IN_BASE[i];
+      FADE_OUT_BASE[i+1] = FADE_OUT_BASE[i];
+      FADE_IN_LAST_BASE[i+1] = FADE_IN_LAST_BASE[i];
+      FADE_OUT_LAST_BASE[i+1] = FADE_OUT_LAST_BASE[i];
+      STUT_RATE_BASE[i+1] = STUT_RATE_BASE[i];
+      SKIP_BASE[i+1] = SKIP_BASE[i];
+      slider1 = n+1;
+      prev_count = slider1;
+      // Preserve the selected *audio region* during an unrelated split.
+      // When splitting before it, its slot number shifts by one.
+      selected = previous_selection>i ? previous_selection+1 : previous_selection;
+      stop_pending = 1;
+      sliderchange(slider1);
+      sync_all_to_host();
+      result = 1;
+    );
+  );
+  ); // end unlocked check
+  result;
+);
+
+function update_peaks() local(j,startf,endf,stride,k,peak,value,cursor) (
+  j = 0;
+  loop(PEAK_BINS,
+    peak = 0;
+    sample_frames > 0 ? (
+      startf = floor(j * sample_frames / PEAK_BINS);
+      endf = floor((j+1) * sample_frames / PEAK_BINS);
+      stride = max(1,floor((endf - startf) / 72));
+      k = startf;
+      while(k < endf) (
+        cursor = active_sample_base + k * sample_channels;
+        value = abs(cursor[0]);
+        sample_channels == 2 ? value = max(value,abs(cursor[1]));
+        peak = max(peak,value);
+        k += stride;
+      );
+    );
+    PEAK_BASE[j] = min(1,peak);
+    j += 1;
+  );
+  peak_dirty = 0;
+);
+
+// Two-phase sample load. Import and validate the ENTIRE WAV in the currently
+// inactive bank. A rejected/short read never touches the playing sample.
+// Pending metadata is committed by @block, not by the @gfx file-reading thread.
+// Errors: 1 open, 2 empty/short read, 3 format, 4 >30 seconds or buffer,
+//         5 another load is still being committed.
+function load_from_handle(h,path_string)
+  local(nch,rate,n,available,read_count,stage,j,lastslash,c) (
+  nch=0; rate=0;
+  load_error=0;
+  file_riff(h,nch,rate);
+  (nch==1 || nch==2) && rate>=1000 ? (
+    available=floor(file_avail(h));
+    n=floor(available/nch)*nch;
+    pending_new || load_gui_pending || atomic_get(rec_owner)>0 ? load_error=5 :
+    n<nch*2 ? load_error=2 :
+    n>MAX_SLOTS || n/nch>MAX_WAV_SECONDS*rate ? load_error=4 : (
+      stage=active_sample_base==0 ? STAGING_SAMPLE_BASE : 0;
+      read_count=floor(file_mem(h,stage,n));
+      read_count==n ? (
+        prepared_base=stage;
+        prepared_slots=n;
+        prepared_channels=nch;
+        prepared_rate=rate;
+        strcpy(#prepared_name,path_string);
+        lastslash=-1;
+        j=0;
+        loop(strlen(#prepared_name),
+          c=str_getchar(#prepared_name,j,'cu');
+          (c==47 || c==92) ? lastslash=j;
+          j+=1;
+        );
+        lastslash>=0 ? (
+          strcpy_from(#short_name,#prepared_name,lastslash+1);
+          strcpy(#prepared_name,#short_name);
+        );
+        // Publish only AFTER the audio data and metadata are valid.
+        atomic_set(pending_new,1);
+        ui_note(10);
+      ) : load_error=2;
+    );
+  ) : load_error=3;
+);
+
+function load_path(path_string) local(h) (
+  h=file_open(path_string);
+  h>=0 ? (
+    load_from_handle(h,path_string);
+    file_close(h);
+  ) : load_error=1;
+);
